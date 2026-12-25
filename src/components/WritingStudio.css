@@ -942,3 +942,18 @@
 .writing-studio-sync-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .writing-studio-sync-actions .writing-studio-secondary-button { min-height: 34px; padding: 0 10px; font-size: 11px !important; }
 .writing-studio-sync-hint { display: block; }
+
+
+/* Font picker: each option is rendered in its own typeface so it can be previewed before selection. */
+.writing-studio-font-picker { position: relative; flex: 0 0 auto; }
+.writing-studio-font-picker-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 128px; max-width: 170px; height: 34px; padding: 0 10px; color: var(--ws-text); background: var(--ws-panel); border: 1px solid var(--ws-border); border-radius: 9px; font-size: 12px; cursor: pointer; }
+.writing-studio-font-picker-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writing-studio-font-picker-chevron { color: var(--ws-muted); font-family: sans-serif; }
+.writing-studio-font-picker-menu { position: absolute; z-index: 80; left: 0; bottom: calc(100% + 9px); display: flex; flex-direction: column; gap: 3px; width: min(320px, 80vw); max-height: min(420px, 65vh); overflow-y: auto; padding: 6px; background: var(--ws-panel); border: 1px solid var(--ws-border); border-radius: 13px; box-shadow: 0 12px 35px rgba(0,0,0,.18); }
+.writing-studio-font-picker-option { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 8px 10px; text-align: left; color: var(--ws-text); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: background .12s ease, border-color .12s ease; }
+.writing-studio-font-picker-option:hover, .writing-studio-font-picker-option:focus-visible { background: color-mix(in srgb, var(--ws-accent) 9%, var(--ws-panel)); border-color: color-mix(in srgb, var(--ws-accent) 28%, var(--ws-border)); }
+.writing-studio-font-picker-option.is-active { background: var(--ws-bg); }
+.writing-studio-font-option-name { font-family: Inter, sans-serif; font-size: 10px; font-weight: 700; }
+.writing-studio-font-option-sample { max-width: 100%; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.writing-studio-format-toolbar .writing-studio-font-picker { max-width: 170px; }
+@media (max-width: 680px) { .writing-studio-font-picker-trigger { min-width: 105px; max-width: 125px; } .writing-studio-font-picker-menu { width: min(290px, 85vw); } }
