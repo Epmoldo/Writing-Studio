@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap');
-/* Bundled fonts: these work offline and do not rely on host-installed fonts. */
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Crimson+Text:wght@400;600&family=Dancing+Script:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Patrick+Hand&family=Roboto:wght@400;700&display=swap');
+/* Open-licensed font families are loaded from Google Fonts when online; local fallbacks remain available. */
 .writing-studio {
   --ws-bg: #ffffff;
   --ws-panel: #fbfbfc;
@@ -923,11 +924,11 @@
   background-color: transparent !important;
   background-image: none !important;
 }
-.writing-studio-editor,
-.writing-studio-editor * {
+.writing-studio-editor {
   background-color: transparent !important;
   background-image: none !important;
 }
+.writing-studio-editor * { background-image: none !important; }
 
 .writing-studio-sync-card { display: flex; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid var(--ws-border); border-radius: 12px; background: var(--ws-panel); }
 .writing-studio-sync-folder { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ws-text); font-size: 12px; font-weight: 700; }
@@ -1190,3 +1191,47 @@
   background: currentColor;
   pointer-events: none;
 }
+
+
+/* Page layout, task lists, and the character counter. */
+.writing-studio-editor-shell.has-page-guides { position: relative; }
+.writing-studio-editor-shell.has-page-guides::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--writing-paper-height, 1123px) - 1px),
+    color-mix(in srgb, var(--ws-muted) 28%, transparent) calc(var(--writing-paper-height, 1123px) - 1px),
+    color-mix(in srgb, var(--ws-muted) 28%, transparent) var(--writing-paper-height, 1123px)
+  );
+}
+.writing-studio-editor-shell > .tiptap { position: relative; z-index: 1; }
+.writing-studio-editor ul[data-type="taskList"] {
+  list-style: none !important;
+  padding-inline-start: 0 !important;
+}
+.writing-studio-editor li[data-type="taskItem"] {
+  display: flex !important;
+  align-items: flex-start;
+  gap: .55em;
+  list-style: none !important;
+}
+.writing-studio-editor li[data-type="taskItem"] > label {
+  flex: 0 0 auto;
+  margin-top: .2em;
+  user-select: none;
+}
+.writing-studio-editor li[data-type="taskItem"] > label input {
+  accent-color: var(--ws-accent);
+}
+.writing-studio-editor li[data-type="taskItem"] > div { flex: 1 1 auto; min-width: 0; }
+.writing-studio-selection-menu button.is-active {
+  color: var(--ws-accent);
+  background: color-mix(in srgb, var(--ws-accent) 12%, var(--ws-panel));
+}
+.writing-studio-word-count span { padding: 0 4px; }
+.writing-studio-page.has-page-guides { position: relative; }
