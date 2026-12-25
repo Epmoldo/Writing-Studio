@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useEditor, EditorContent, BubbleMenu } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import { writingStudioExtensions } from "../logic/tiptapExtensions.js";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, BookOpenText, Check,
   Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
   ImagePlus, Italic, List, ListOrdered, Maximize2, Minimize2, Minus, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Quote, Redo2, Strikethrough, Underline, Undo2,
-  Heading3, Highlighter, Eraser, Link2, Table2, IndentIncrease, IndentDecrease, AlignJustify, ListTodo,
+  Heading3, Highlighter, Eraser, Link2, IndentIncrease, IndentDecrease, AlignJustify, ListTodo,
   Upload, Video, Volume2, X, FolderOpen, HardDriveDownload, RefreshCw
 } from "lucide-react";
 import { writingDb, ensureWritingStarter } from "../logic/writingDb.js";
@@ -81,7 +81,8 @@ function readWritingPreferences() {
     const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "{}");
     return {
       toolbarOpen: typeof saved.toolbarOpen === "boolean" ? saved.toolbarOpen : true,
-      showWordCount: typeof saved.showWordCount === "boolean" ? saved.showWordCount : true
+      showWordCount: typeof saved.showWordCount === "boolean" ? saved.showWordCount : true,
+      formatToolbarItems: Array.isArray(saved.formatToolbarItems) ? saved.formatToolbarItems : []
     };
   } catch {
     return { toolbarOpen: true, showWordCount: true };
@@ -90,7 +91,7 @@ function readWritingPreferences() {
 
 function updateWritingPreference(key, value) {
   try {
-    const current = readWritingPreferences();
+    const current = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "{}");
     localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ ...current, [key]: value }));
   } catch {
     // The editor still works when browser storage is unavailable.
@@ -328,6 +329,8 @@ export default function WritingStudio() {
   const [rightSidebarOpen, setRightSidebarOpen] = useState(false);
   const [toolbarOpen, setToolbarOpen] = useState(() => readWritingPreferences().toolbarOpen);
   const [showWordCount, setShowWordCount] = useState(() => readWritingPreferences().showWordCount);
+  const [formatToolbarItems, setFormatToolbarItems] = useState(() => readWritingPreferences().formatToolbarItems);
+  const [toolbarChooserOpen, setToolbarChooserOpen] = useState(false);
   const [saveState, setSaveState] = useState("Saved");
   const [fontFamily, setFontFamily] = useState(DEFAULT_FONT);
   const [fontSize, setFontSize] = useState(18);
@@ -1229,17 +1232,7 @@ export default function WritingStudio() {
                     }}
                     onContextMenu={openContextMenu}>
                     <EditorContent editor={editor} />
-                    {editor && (
-                      <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }}>
-                        <div className="writing-studio-selection-menu">
-                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={15} /></button>
-                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={15} /></button>
-                          <button type="button" className={editor.isActive("underline") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><Underline size={15} /></button>
-                          <button type="button" className={editor.isActive("strike") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough"><Strikethrough size={15} /></button>
-                          <button type="button" className={editor.isActive("highlight") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHighlight({ color: "#fff2a8" }).run()} title="Highlight"><Highlighter size={15} /></button>
-                        </div>
-                      </BubbleMenu>
-                    )}
+
                   </div>
                   {showWordCount && <div className="writing-studio-word-count writing-studio-chrome">{wordCount.toLocaleString()} {wordsLabel} <span aria-hidden="true">·</span> {characterCount.toLocaleString()} characters</div>}
                 </article>
