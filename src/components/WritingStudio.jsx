@@ -584,7 +584,7 @@ export default function WritingStudio() {
     } catch {
       setSaveState("Couldn't save");
     }
-  }, [activePageId, activeProjectId]);
+  }, [activePageId, activeProjectId, editor]);
 
   const scheduleSave = useCallback(() => {
     setSaveState("Unsaved changes");
