@@ -151,7 +151,7 @@ function documentHtml(title, body, fontFamily = DEFAULT_FONT, fontSize = 18, lay
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><title>' +
     escapeHtml(title) +
     '</title><style>@page{size:' + paperSize + ';margin:' + pageMargins + 'px}body{font-family:' + fontFamily + ';font-size:' + Number(fontSize || 18) +
-    'pt;line-height:1.75;max-width:760px;margin:0 auto;padding:0;color:#171717}'
+    'pt;line-height:1.75;max-width:760px;margin:0 auto;padding:0;color:#171717}' +
     'img,video{max-width:100%;height:auto}audio{max-width:100%}' +
     'blockquote{border-left:3px solid #aaa;padding-left:1rem;color:#555;margin-left:0}' +
     'h1,h2,h3{line-height:1.3}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:6px}</style></head><body>' +
