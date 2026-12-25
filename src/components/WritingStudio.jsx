@@ -933,7 +933,7 @@ export default function WritingStudio() {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
     printWindow.document.open();
-    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { paperSize, pageMargins, lineSpacing }));
+    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { lineSpacing }));
     printWindow.document.close();
     window.setTimeout(() => {
       try {
