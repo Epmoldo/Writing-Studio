@@ -928,3 +928,17 @@
   background-color: transparent !important;
   background-image: none !important;
 }
+
+.writing-studio-sync-card { display: flex; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid var(--ws-border); border-radius: 12px; background: var(--ws-panel); }
+.writing-studio-sync-folder { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ws-text); font-size: 12px; font-weight: 700; }
+.writing-studio-sync-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writing-studio-sync-status { margin: 0; color: var(--ws-muted); font-size: 11px; line-height: 1.45; }
+.writing-studio-sync-status.is-saved { color: #278454; }
+.writing-studio-sync-status.is-failed,
+.writing-studio-sync-status.is-permission-required { color: #c17a27; }
+.writing-studio-sync-time,
+.writing-studio-sync-hint { color: var(--ws-muted); font-size: 10px; line-height: 1.5; }
+.writing-studio-sync-error { margin: 0; color: #c74747; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.writing-studio-sync-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.writing-studio-sync-actions .writing-studio-secondary-button { min-height: 34px; padding: 0 10px; font-size: 11px !important; }
+.writing-studio-sync-hint { display: block; }
