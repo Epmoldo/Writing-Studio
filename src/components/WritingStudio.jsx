@@ -53,7 +53,6 @@ function writeWritingWorkspace(projectId, pageId) {
   } catch {
     // The workspace remains usable when browser storage is unavailable.
   }
-  requestLocalBackupNow();
 }
 
 function readWritingPreferences() {
