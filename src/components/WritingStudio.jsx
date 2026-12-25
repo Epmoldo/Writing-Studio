@@ -7,7 +7,7 @@ import {
   Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
   ImagePlus, Italic, List, ListOrdered, Maximize2, Minimize2, Minus, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Quote, Redo2, Strikethrough, Underline, Undo2,
-  Heading3, Highlighter, Eraser, Link2, Table2, IndentIncrease, IndentDecrease, AlignJustify,
+  Heading3, Highlighter, Eraser, Link2, Table2, IndentIncrease, IndentDecrease, AlignJustify, ListTodo,
   Upload, Video, Volume2, X, FolderOpen, HardDriveDownload, RefreshCw
 } from "lucide-react";
 import { writingDb, ensureWritingStarter } from "../logic/writingDb.js";
@@ -333,7 +333,11 @@ export default function WritingStudio() {
   const [fontMenuPosition, setFontMenuPosition] = useState(null);
   const [lineSpacing, setLineSpacing] = useState(1.7);
   const [pageWidth, setPageWidth] = useState(820);
+  const [paperSize, setPaperSize] = useState("A4");
+  const [pageMargins, setPageMargins] = useState(72);
+  const [showPageGuides, setShowPageGuides] = useState(true);
   const [wordCount, setWordCount] = useState(0);
+  const [characterCount, setCharacterCount] = useState(0);
   const [chromeVisible, setChromeVisible] = useState(true);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [itemMenu, setItemMenu] = useState(null);
@@ -360,6 +364,10 @@ export default function WritingStudio() {
   const fontSizeRef = useRef(18);
   const lineSpacingRef = useRef(1.7);
   const pageWidthRef = useRef(820);
+  const paperSizeRef = useRef("A4");
+  const pageMarginsRef = useRef(72);
+  const showPageGuidesRef = useRef(true);
+  const savedEditorSelection = useRef(null);
   const [fullScreen, setFullScreenState] = useState(false);
   const dark = themeMode === "dark";
   const editor = useEditor({
@@ -494,6 +502,7 @@ export default function WritingStudio() {
       if (titleRef.current) titleRef.current.value = "";
       editor.commands.clearContent(false);
       setWordCount(0);
+      setCharacterCount(0);
       return;
     }
     if (lastLoadedPage.current === activePage.id) return;
@@ -505,18 +514,28 @@ export default function WritingStudio() {
     const nextSize = Number(activePage.fontSize) || 18;
     const nextSpacing = Number(activePage.lineSpacing) || 1.7;
     const nextWidth = Number(activePage.pageWidth) || 820;
+    const nextPaperSize = ["A4", "Letter", "A5"].includes(activePage.paperSize) ? activePage.paperSize : "A4";
+    const nextMargins = [36, 48, 72, 96].includes(Number(activePage.pageMargins)) ? Number(activePage.pageMargins) : 72;
+    const nextPageGuides = activePage.showPageGuides !== false;
     setFontFamily(nextFont);
     setFontSize(nextSize);
     setLineSpacing(nextSpacing);
     setPageWidth(nextWidth);
+    setPaperSize(nextPaperSize);
+    setPageMargins(nextMargins);
+    setShowPageGuides(nextPageGuides);
     fontFamilyRef.current = nextFont;
     fontSizeRef.current = nextSize;
     lineSpacingRef.current = nextSpacing;
     pageWidthRef.current = nextWidth;
+    paperSizeRef.current = nextPaperSize;
+    pageMarginsRef.current = nextMargins;
+    showPageGuidesRef.current = nextPageGuides;
     editor.view.dom.style.fontFamily = nextFont + ", Vazirmatn, serif";
     editor.view.dom.style.fontSize = nextSize + "px";
     editor.view.dom.style.lineHeight = String(nextSpacing);
     setWordCount(getWordCount(editor.getText()));
+    setCharacterCount(editor.getText().length);
     setSaveState("Saved");
   }, [activePage, editor]);
 
@@ -556,7 +575,9 @@ export default function WritingStudio() {
   });
 
   const updateWordCount = useCallback(() => {
-    setWordCount(getWordCount(editor?.getText() || ""));
+    const text = editor?.getText() || "";
+    setWordCount(getWordCount(text));
+    setCharacterCount(text.length);
   }, [editor]);
 
   const saveNow = useCallback(async () => {
@@ -570,7 +591,7 @@ export default function WritingStudio() {
       const page = await writingDb.pages.get(pageId);
       if (!page || page.deletedAt) return;
       await writingDb.pages.update(pageId, {
-        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, pageWidth: pageWidthRef.current, updatedAt: stamp()
+        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, pageWidth: pageWidthRef.current, paperSize: paperSizeRef.current, pageMargins: pageMarginsRef.current, showPageGuides: showPageGuidesRef.current, updatedAt: stamp()
       });
       notifySyncChange();
       const parentProjectId = page.projectId || activeProjectId;
@@ -605,38 +626,48 @@ export default function WritingStudio() {
   }, []);
 
   const rememberSelection = useCallback(() => {
-    const editor = editorRef.current;
+    if (editor) {
+      const selection = editor.state.selection;
+      savedEditorSelection.current = { from: selection.from, to: selection.to };
+    }
+    const editorElement = editorRef.current;
     const selection = window.getSelection();
-    if (!editor || !selection || selection.rangeCount === 0) return;
+    if (!editorElement || !selection || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
-    if (editor.contains(range.commonAncestorContainer)) savedSelection.current = range.cloneRange();
-  }, []);
+    if (editorElement.contains(range.commonAncestorContainer)) savedSelection.current = range.cloneRange();
+  }, [editor]);
 
   const restoreSelection = useCallback(() => {
-    const editor = editorRef.current;
+    if (editor && savedEditorSelection.current) {
+      const { from, to } = savedEditorSelection.current;
+      editor.chain().focus().setTextSelection({ from, to }).run();
+      return true;
+    }
+    const editorElement = editorRef.current;
     const selection = window.getSelection();
-    if (!editor || !selection) return false;
+    if (!editorElement || !selection) return false;
 
     // Toolbar clicks can leave a collapsed browser selection behind. Restore the
     // range captured before the toolbar took the pointer interaction.
     const savedRange = savedSelection.current;
     editor.focus();
-    if (savedRange && editor.contains(savedRange.commonAncestorContainer)) {
+    if (savedRange && editorElement.contains(savedRange.commonAncestorContainer)) {
       selection.removeAllRanges();
       selection.addRange(savedRange.cloneRange());
       return true;
     }
 
     const currentRange = selection.rangeCount ? selection.getRangeAt(0) : null;
-    if (currentRange && editor.contains(currentRange.commonAncestorContainer)) {
+    if (currentRange && editorElement.contains(currentRange.commonAncestorContainer)) {
       savedSelection.current = currentRange.cloneRange();
       return true;
     }
     return false;
-  }, []);
+  }, [editor]);
 
   const applyInlineFormat = useCallback((property, value) => {
     if (!editor) return false;
+    restoreSelection();
     const chain = editor.chain().focus();
     if (property === "fontFamily") chain.setFontFamily(value).run();
     else if (property === "fontSize") chain.setMark("textStyle", { fontSize: value }).run();
@@ -645,7 +676,7 @@ export default function WritingStudio() {
     updateWordCount();
     scheduleSave();
     return true;
-  }, [editor, updateWordCount, scheduleSave]);
+  }, [editor, updateWordCount, scheduleSave, restoreSelection]);
 
   const runCommand = useCallback((command, value = null) => {
     if (!editor) return;
@@ -664,6 +695,7 @@ export default function WritingStudio() {
         break;
       case "insertUnorderedList": chain.toggleBulletList().run(); break;
       case "insertOrderedList": chain.toggleOrderedList().run(); break;
+      case "insertTaskList": chain.toggleTaskList().run(); break;
       case "justifyLeft": chain.setTextAlign("left").run(); break;
       case "justifyCenter": chain.setTextAlign("center").run(); break;
       case "justifyRight": chain.setTextAlign("right").run(); break;
@@ -672,8 +704,8 @@ export default function WritingStudio() {
       case "highlight": chain.toggleHighlight({ color: "#fff2a8" }).run(); break;
       case "clearFormatting": chain.unsetAllMarks().clearNodes().run(); break;
       case "insertTable": chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
-      case "indent": chain.updateAttributes("paragraph", { marginLeft: "2em" }).run(); break;
-      case "outdent": chain.updateAttributes("paragraph", { marginLeft: null }).run(); break;
+      case "indent": chain.updateAttributes("paragraph", { marginLeft: "2em" }).updateAttributes("heading", { marginLeft: "2em" }).run(); break;
+      case "outdent": chain.updateAttributes("paragraph", { marginLeft: null }).updateAttributes("heading", { marginLeft: null }).run(); break;
       case "undo": chain.undo().run(); break;
       case "redo": chain.redo().run(); break;
       default: return;
@@ -732,6 +764,9 @@ export default function WritingStudio() {
       fontSize: fontSizeRef.current,
       lineSpacing: lineSpacingRef.current,
       pageWidth: pageWidthRef.current,
+      paperSize: paperSizeRef.current,
+      pageMargins: pageMarginsRef.current,
+      showPageGuides: showPageGuidesRef.current,
       createdAt: now,
       updatedAt: now
     });
@@ -1168,7 +1203,12 @@ export default function WritingStudio() {
           <div className="writing-studio-writing-area">
             {activePage ? (
               <div className="writing-studio-page-scroll" key={activePage.id}>
-                <article className="writing-studio-page" style={{ width: `min(${pageWidth}px, 100%)` }}>
+                <article className={"writing-studio-page" + (showPageGuides ? " has-page-guides" : "")} style={{
+                  width: `min(${Math.min(pageWidth, ({ A4: 794, Letter: 816, A5: 559 }[paperSize] || 794))}px, 100%)`,
+                  minHeight: ({ A4: 1123, Letter: 1056, A5: 794 }[paperSize] || 1123),
+                  padding: `${pageMargins}px ${pageMargins}px 100px`,
+                  "--writing-paper-height": `${({ A4: 1123, Letter: 1056, A5: 794 }[paperSize] || 1123)}px`
+                }}>
                   <input
                     ref={titleRef}
                     className="writing-studio-title"
@@ -1179,7 +1219,7 @@ export default function WritingStudio() {
                     onKeyDown={(event) => { if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginTyping(); }}
                     aria-label="Page title"
                   />
-                  <div className="writing-studio-editor-shell"
+                  <div className={"writing-studio-editor-shell" + (showPageGuides ? " has-page-guides" : "")}
                     style={{ "--writing-paragraph-gap": LINE_SPACING_OPTIONS.find((option) => option.value === lineSpacing)?.paragraphGap || "0.7em" }}
                     onKeyDown={(event) => {
                       if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete" || event.key === "Enter") beginTyping();
@@ -1191,13 +1231,14 @@ export default function WritingStudio() {
                         <div className="writing-studio-selection-menu">
                           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={15} /></button>
                           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={15} /></button>
-                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><Underline size={15} /></button>
-                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight"><Feather size={15} /></button>
+                          <button type="button" className={editor.isActive("underline") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><Underline size={15} /></button>
+                          <button type="button" className={editor.isActive("strike") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough"><Strikethrough size={15} /></button>
+                          <button type="button" className={editor.isActive("highlight") ? "is-active" : ""} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHighlight({ color: "#fff2a8" }).run()} title="Highlight"><Highlighter size={15} /></button>
                         </div>
                       </BubbleMenu>
                     )}
                   </div>
-                  {showWordCount && <div className="writing-studio-word-count writing-studio-chrome">{wordCount.toLocaleString()} {wordsLabel}</div>}
+                  {showWordCount && <div className="writing-studio-word-count writing-studio-chrome">{wordCount.toLocaleString()} {wordsLabel} <span aria-hidden="true">·</span> {characterCount.toLocaleString()} characters</div>}
                 </article>
               </div>
             ) : (
@@ -1260,6 +1301,34 @@ export default function WritingStudio() {
                 </label>
               </div>
               <div className="writing-studio-menu-group">
+                <div className="writing-studio-menu-label">Page layout</div>
+                <label className="writing-studio-page-width-control">
+                  <span>Paper size</span>
+                  <select aria-label="Paper size" value={paperSize} disabled={!activePage} onChange={(event) => {
+                    const next = event.target.value;
+                    setPaperSize(next); paperSizeRef.current = next; scheduleSave();
+                  }}>
+                    <option value="A4">A4</option><option value="Letter">US Letter</option><option value="A5">A5</option>
+                  </select>
+                </label>
+                <label className="writing-studio-page-width-control">
+                  <span>Page margins</span>
+                  <select aria-label="Page margins" value={pageMargins} disabled={!activePage} onChange={(event) => {
+                    const next = Number(event.target.value) || 72;
+                    setPageMargins(next); pageMarginsRef.current = next; scheduleSave();
+                  }}>
+                    <option value={36}>Narrow</option><option value={48}>Moderate</option><option value={72}>Normal</option><option value={96}>Wide</option>
+                  </select>
+                </label>
+                <label className="writing-studio-switch-row">
+                  <span><strong>Page-break guides</strong><small>Show approximate paper boundaries while writing</small></span>
+                  <input type="checkbox" checked={showPageGuides} disabled={!activePage} onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setShowPageGuides(enabled); showPageGuidesRef.current = enabled; scheduleSave();
+                  }} />
+                </label>
+              </div>
+              <div className="writing-studio-menu-group">
                 <div className="writing-studio-menu-label">Local sync folder</div>
                 <div className="writing-studio-sync-card">
                   <div className="writing-studio-sync-folder">
@@ -1311,6 +1380,7 @@ export default function WritingStudio() {
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "BLOCKQUOTE")} title="Quote"><Quote size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertUnorderedList")} title="Bulleted list"><List size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertOrderedList")} title="Numbered list"><ListOrdered size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertTaskList")} title="Task list"><ListTodo size={17} /></button>
           <span className="writing-studio-toolbar-divider" />
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyLeft")} title="Align left"><AlignLeft size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyCenter")} title="Align center"><AlignCenter size={17} /></button>
