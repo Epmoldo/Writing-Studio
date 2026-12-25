@@ -1041,3 +1041,65 @@
   background: var(--ws-hover) !important;
   border-color: var(--ws-border) !important;
 }
+
+
+/* Compact toolbar controls, keeping comfortable hit targets. */
+.writing-studio-format-toolbar { gap: 2px; padding: 7px; }
+.writing-studio-format-toolbar button {
+  flex-basis: 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.writing-studio-format-toolbar button svg { width: 15px; height: 15px; }
+.writing-studio-toolbar-divider { margin-inline: 2px; height: 20px; }
+
+/* Font control now uses the same compact shape and treatment as line spacing. */
+.writing-studio-format-toolbar .writing-studio-font-picker {
+  flex: 0 0 138px;
+  width: 138px;
+  max-width: 138px;
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-trigger {
+  display: inline-flex;
+  flex: 0 0 138px;
+  width: 138px;
+  min-width: 138px;
+  max-width: 138px;
+  height: 34px;
+  padding: 0 8px;
+  color: var(--ws-text);
+  background: var(--ws-bg);
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  font-size: 11px;
+  justify-content: space-between;
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-menu-portal {
+  width: 170px !important;
+  max-width: min(170px, calc(100vw - 16px)) !important;
+  max-height: min(340px, 60vh) !important;
+  padding: 5px !important;
+  gap: 2px !important;
+  border-radius: 10px !important;
+}
+.writing-studio-font-picker-menu-portal .writing-studio-font-picker-option {
+  min-height: 34px !important;
+  padding: 7px 9px !important;
+  border-radius: 7px !important;
+  text-align: left !important;
+}
+.writing-studio-font-picker-menu-portal .writing-studio-font-option-name {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+@media (max-width: 680px) {
+  .writing-studio-format-toolbar .writing-studio-font-picker,
+  .writing-studio-format-toolbar .writing-studio-font-picker-trigger {
+    flex-basis: 120px;
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+  }
+}
