@@ -4,7 +4,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { writingStudioExtensions } from "../logic/tiptapExtensions.js";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, BookOpenText, Check,
-  Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
+  Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2, Type,
   ImagePlus, Italic, List, ListOrdered, Maximize2, Minimize2, Minus, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Quote, Redo2, Strikethrough, Underline, Undo2,
   Heading3, Highlighter, Eraser, Link2, IndentIncrease, IndentDecrease, AlignJustify, ListTodo,
@@ -85,7 +85,7 @@ function readWritingPreferences() {
       formatToolbarItems: Array.isArray(saved.formatToolbarItems) ? saved.formatToolbarItems : []
     };
   } catch {
-    return { toolbarOpen: true, showWordCount: true };
+    return { toolbarOpen: true, showWordCount: true, formatToolbarItems: [] };
   }
 }
 
@@ -709,7 +709,6 @@ export default function WritingStudio() {
       case "insertHorizontalRule": chain.setHorizontalRule().run(); break;
       case "highlight": chain.toggleHighlight({ color: "#fff2a8" }).run(); break;
       case "clearFormatting": chain.unsetAllMarks().clearNodes().run(); break;
-      case "insertTable": chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
       case "indent": (editor.isActive("heading") ? chain.updateAttributes("heading", { marginLeft: "2em" }) : chain.updateAttributes("paragraph", { marginLeft: "2em" })).run(); break;
       case "outdent": (editor.isActive("heading") ? chain.updateAttributes("heading", { marginLeft: null }) : chain.updateAttributes("paragraph", { marginLeft: null })).run(); break;
       case "undo": chain.undo().run(); break;
@@ -1284,7 +1283,7 @@ export default function WritingStudio() {
                         ["heading1","Heading 1",Heading1],["heading2","Heading 2",Heading2],["heading3","Heading 3",Heading3],["quote","Quote",Quote],
                         ["bulletList","Bulleted list",List],["numberedList","Numbered list",ListOrdered],["taskList","Task list",ListTodo],
                         ["indent","Indent",IndentIncrease],["outdent","Outdent",IndentDecrease],["highlight","Highlight",Highlighter],
-                        ["textColor","Text color",Eraser],["clearFormatting","Clear formatting",Eraser],["link","Link",Link2]
+                        ["textColor","Text color",Type],["clearFormatting","Clear formatting",Eraser],["link","Link",Link2]
                       ].map(([key,label,Icon]) => (
                         <button key={key} type="button" className={"writing-studio-toolbar-icon-option" + (formatToolbarItems.includes(key) ? " is-selected" : "")}
                           aria-label={label} aria-pressed={formatToolbarItems.includes(key)} title={label}
