@@ -1103,3 +1103,41 @@
     max-width: 120px;
   }
 }
+
+
+/* Tiptap selection menu */
+.writing-studio-selection-menu {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  color: var(--ws-text);
+  background: var(--ws-panel);
+  border: 1px solid var(--ws-border);
+  border-radius: 11px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.16);
+}
+.writing-studio-selection-menu button {
+  display: inline-flex;
+  width: 29px;
+  height: 29px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ws-text);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+.writing-studio-selection-menu button:hover { background: var(--ws-hover); }
+.writing-studio-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ws-muted);
+  opacity: .65;
+  pointer-events: none;
+}
+.writing-studio-editor .task-list { list-style: none; padding-left: 0; }
+.writing-studio-editor .task-list li { display: flex; align-items: flex-start; gap: .55em; }
+.writing-studio-editor .task-list li > label { flex: 0 0 auto; user-select: none; }
+.writing-studio-editor .task-list li > div { flex: 1 1 auto; min-width: 0; }
