@@ -1271,3 +1271,32 @@
   color: var(--ws-accent);
   background: color-mix(in srgb, var(--ws-accent) 10%, transparent);
 }
+
+
+/* Numeric line-height control, expressed in millimetres. */
+.writing-studio-mm-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  color: var(--ws-muted);
+  font-size: 10px;
+}
+.writing-studio-mm-control input {
+  width: 54px;
+  height: 30px;
+  padding: 0 5px;
+  color: var(--ws-text);
+  background: var(--ws-bg);
+  border: 1px solid var(--ws-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+}
+.writing-studio-toolbar-empty {
+  padding: 4px 2px;
+  color: var(--ws-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
