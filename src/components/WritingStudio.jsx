@@ -7,6 +7,7 @@ import {
   Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
   ImagePlus, Italic, List, ListOrdered, Maximize2, Minimize2, Minus, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Quote, Redo2, Strikethrough, Underline, Undo2,
+  Heading3, Highlighter, Eraser, Link2, Table2, IndentIncrease, IndentDecrease, AlignJustify,
   Upload, Video, Volume2, X, FolderOpen, HardDriveDownload, RefreshCw
 } from "lucide-react";
 import { writingDb, ensureWritingStarter } from "../logic/writingDb.js";
@@ -657,6 +658,7 @@ export default function WritingStudio() {
       case "formatBlock":
         if (String(value).toUpperCase() === "H1") chain.setHeading({ level: 1 }).run();
         else if (String(value).toUpperCase() === "H2") chain.setHeading({ level: 2 }).run();
+        else if (String(value).toUpperCase() === "H3") chain.setHeading({ level: 3 }).run();
         else if (String(value).toUpperCase() === "BLOCKQUOTE") chain.toggleBlockquote().run();
         else chain.setParagraph().run();
         break;
@@ -667,6 +669,12 @@ export default function WritingStudio() {
       case "justifyRight": chain.setTextAlign("right").run(); break;
       case "justifyFull": chain.setTextAlign("justify").run(); break;
       case "insertHorizontalRule": chain.setHorizontalRule().run(); break;
+      case "highlight": chain.toggleHighlight({ color: "#fff2a8" }).run(); break;
+      case "clearFormatting": chain.unsetAllMarks().clearNodes().run(); break;
+      case "insertTable": chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
+      case "indent": chain.updateAttributes("paragraph", { marginLeft: "2em" }).run(); break;
+      case "outdent": chain.updateAttributes("paragraph", { marginLeft: null }).run(); break;
+      case "justifyFull": chain.setTextAlign("justify").run(); break;
       case "undo": chain.undo().run(); break;
       case "redo": chain.redo().run(); break;
       default: return;
@@ -675,6 +683,20 @@ export default function WritingStudio() {
     scheduleSave();
     revealChrome();
   }, [editor, updateWordCount, scheduleSave, revealChrome]);
+
+  const insertLink = useCallback(() => {
+    if (!editor) return;
+    const current = editor.getAttributes("link").href || "";
+    const url = window.prompt("Enter a web address for the selected text:", current);
+    if (url === null) return;
+    if (!url.trim()) editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    else {
+      const normalized = /^https?:\/\//i.test(url.trim()) ? url.trim() : "https://" + url.trim();
+      editor.chain().focus().extendMarkRange("link").setLink({ href: normalized }).run();
+    }
+    scheduleSave();
+    revealChrome();
+  }, [editor, scheduleSave, revealChrome]);
 
   const createProject = async (name) => {
     if (!name.trim()) return;
@@ -1286,6 +1308,7 @@ export default function WritingStudio() {
           <span className="writing-studio-toolbar-divider" />
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H1")} title="Heading 1"><Heading1 size={18} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H2")} title="Heading 2"><Heading2 size={18} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H3")} title="Heading 3"><Heading3 size={18} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "BLOCKQUOTE")} title="Quote"><Quote size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertUnorderedList")} title="Bulleted list"><List size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertOrderedList")} title="Numbered list"><ListOrdered size={17} /></button>
@@ -1293,7 +1316,22 @@ export default function WritingStudio() {
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyLeft")} title="Align left"><AlignLeft size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyCenter")} title="Align center"><AlignCenter size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyRight")} title="Align right"><AlignRight size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyFull")} title="Justify"><AlignJustify size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("indent")} title="Indent paragraph"><IndentIncrease size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("outdent")} title="Remove indent"><IndentDecrease size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertHorizontalRule")} title="Divider"><Minus size={17} /></button>
+          <span className="writing-studio-toolbar-divider" />
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("highlight")} title="Highlight selected text"><Highlighter size={17} /></button>
+          <label className="writing-studio-color-control" title="Text color">
+            <span>A</span>
+            <input aria-label="Text color" type="color" defaultValue="#333333" onMouseDown={() => { rememberSelection(); revealChrome(); }} onChange={(event) => {
+              if (editor) editor.chain().focus().setColor(event.target.value).run();
+              scheduleSave();
+            }} />
+          </label>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("clearFormatting")} title="Clear formatting"><Eraser size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={insertLink} title="Insert or edit link"><Link2 size={17} /></button>
+          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertTable")} title="Insert 3 × 3 table"><Table2 size={17} /></button>
           <span className="writing-studio-toolbar-divider" />
           <select aria-label="Line and paragraph spacing" value={lineSpacing} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSpacing = Number(event.target.value) || 1.7;
