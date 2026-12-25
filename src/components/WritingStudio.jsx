@@ -620,6 +620,43 @@ export default function WritingStudio() {
     return false;
   }, []);
 
+  const applyInlineFormat = useCallback((property, value) => {
+    const editor = editorRef.current;
+    const range = savedSelection.current?.cloneRange();
+    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
+      setSaveState("Place the cursor or select text first");
+      return false;
+    }
+
+    const selection = window.getSelection();
+    let nextRange;
+
+    if (range.collapsed) {
+      const marker = document.createElement("span");
+      marker.style[property] = value;
+      const markerText = document.createTextNode("\u200B");
+      marker.appendChild(markerText);
+      range.insertNode(marker);
+      nextRange = document.createRange();
+      nextRange.setStart(markerText, 1);
+      nextRange.collapse(true);
+    } else {
+      const wrapper = document.createElement("span");
+      wrapper.style[property] = value;
+      wrapper.appendChild(range.extractContents());
+      range.insertNode(wrapper);
+      nextRange = document.createRange();
+      nextRange.selectNodeContents(wrapper);
+    }
+
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+    savedSelection.current = nextRange.cloneRange();
+    updateWordCount();
+    scheduleSave();
+    return true;
+  }, [updateWordCount, scheduleSave]);
+
   const runCommand = useCallback((command, value = null) => {
     const editor = editorRef.current;
     if (!editor || !restoreSelection()) {
@@ -1332,30 +1369,11 @@ export default function WritingStudio() {
                   style={{ fontFamily: font.value + ", Vazirmatn, serif" }}
                   onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }}
                   onClick={() => {
-                    const editor = editorRef.current;
-                    const range = savedSelection.current?.cloneRange();
-                    if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
-                      setSaveState("Select text first");
-                      setFontMenuOpen(false);
-                      return;
-                    }
-                    const wrapper = document.createElement("span");
-                    wrapper.style.fontFamily = font.value;
-                    wrapper.appendChild(range.extractContents());
-                    range.insertNode(wrapper);
-                    const nextRange = document.createRange();
-                    nextRange.selectNodeContents(wrapper);
-                    const selection = window.getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(nextRange);
-                    savedSelection.current = nextRange.cloneRange();
-                    updateWordCount();
-                    scheduleSave();
+                    if (applyInlineFormat("fontFamily", font.value)) setFontFamily(font.value);
                     setFontMenuOpen(false);
                     revealChrome();
                   }}>
                   <span className="writing-studio-font-option-name">{font.label}</span>
-                  <span className="writing-studio-font-option-sample" dir={font.label.startsWith("B ") ? "rtl" : "auto"}>{font.sample}</span>
                 </button>
               ))}
             </div>,
@@ -1363,24 +1381,7 @@ export default function WritingStudio() {
           )}
           <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSize = Number(event.target.value) || 18;
-            const editor = editorRef.current;
-            const range = savedSelection.current?.cloneRange();
-            if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
-              setSaveState("Select text first");
-              return;
-            }
-            const wrapper = document.createElement("span");
-            wrapper.style.fontSize = nextSize + "px";
-            wrapper.appendChild(range.extractContents());
-            range.insertNode(wrapper);
-            const nextRange = document.createRange();
-            nextRange.selectNodeContents(wrapper);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(nextRange);
-            savedSelection.current = nextRange.cloneRange();
-            updateWordCount();
-            scheduleSave();
+            if (applyInlineFormat("fontSize", nextSize + "px")) setFontSize(nextSize);
           }}>
             {[14, 16, 18, 20, 22, 24, 28, 32, 36].map((size) => <option key={size} value={size}>{size}</option>)}
           </select>
