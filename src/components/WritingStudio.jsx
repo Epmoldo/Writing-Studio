@@ -149,7 +149,8 @@ function textToHtml(text) {
 function documentHtml(title, body, fontFamily = DEFAULT_FONT, fontSize = 18, layout = {}) {
   const paperSize = ["A4", "Letter", "A5"].includes(layout.paperSize) ? layout.paperSize : "A4";
   const pageMargins = [36, 48, 72, 96].includes(Number(layout.pageMargins)) ? Number(layout.pageMargins) : 72;
-  const lineSpacing = Number(layout.lineSpacing) || 1.7;
+  const storedLineSpacing = Number(layout.lineSpacing);
+  const lineSpacing = storedLineSpacing >= 4 && storedLineSpacing <= 30 ? storedLineSpacing + "mm" : (storedLineSpacing || 1.7);
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><title>' +
     escapeHtml(title) +
     '</title><style>@page{size:' + paperSize + ';margin:' + pageMargins + 'px}body{font-family:' + fontFamily + ';font-size:' + Number(fontSize || 18) +
@@ -1053,7 +1054,9 @@ export default function WritingStudio() {
     setContextMenu({
       x: Math.max(8, Math.min(event.clientX, window.innerWidth - 250)),
       y: Math.max(8, Math.min(event.clientY, window.innerHeight - 260)),
-      word
+      word,
+      from: selection?.from,
+      to: selection?.to
     });
     if (word) {
       fetch("https://api.datamuse.com/words?sp=" + encodeURIComponent(word) + "&max=6")
@@ -1097,8 +1100,10 @@ export default function WritingStudio() {
   const replaceSelectedWord = (word) => {
     if (!editor || !contextMenu?.word) return;
     const selection = editor.state.selection;
-    if (!selection.empty) {
-      editor.chain().focus().insertContentAt({ from: selection.from, to: selection.to }, word).run();
+    const from = Number.isFinite(contextMenu.from) ? contextMenu.from : selection.from;
+    const to = Number.isFinite(contextMenu.to) ? contextMenu.to : selection.to;
+    if (to > from) {
+      editor.chain().focus().insertContentAt({ from, to }, word).run();
       scheduleSave();
     }
     setContextMenu(null);
