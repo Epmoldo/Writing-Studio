@@ -671,6 +671,28 @@ export default function WritingStudio() {
     await refresh(next?.id ?? null, activeProjectId);
   };
 
+  const deleteProject = async (projectId) => {
+    const project = projects.find((item) => item.id === projectId);
+    if (!project) return;
+    await saveNow();
+    const projectPages = await writingDb.pages.where("projectId").equals(projectId).toArray();
+    await writingDb.transaction("rw", writingDb.projects, writingDb.pages, async () => {
+      await writingDb.pages.where("projectId").equals(projectId).modify({
+        projectId: null,
+        updatedAt: stamp()
+      });
+      await writingDb.projects.delete(projectId);
+    });
+    notifySyncChange();
+    setModal(null);
+    setItemMenu(null);
+    lastLoadedPage.current = null;
+    const nextPageId = projectPages.some((page) => page.id === activePageId)
+      ? projectPages[0]?.id ?? null
+      : activePageId;
+    await refresh(nextPageId, null);
+  };
+
   const goToStandalonePages = async () => {
     await saveNow();
     const firstPage = pages.find((page) => !page.projectId);
@@ -887,6 +909,7 @@ export default function WritingStudio() {
     if (modal.kind === "rename-project") await renameProject(modal.id, modal.value || "");
     if (modal.kind === "rename-page") await renamePage(modal.id, modal.value || "");
     if (modal.kind === "delete-page") await deletePage(pages.find((page) => page.id === modal.id));
+    if (modal.kind === "delete-project") await deleteProject(modal.id);
   };
 
   const openContextMenu = (event) => {
@@ -978,6 +1001,7 @@ export default function WritingStudio() {
                     {itemMenu?.kind === "project" && itemMenu.id === project.id && (
                       <div className="writing-studio-item-menu">
                         <button type="button" onClick={() => openModal({ kind: "rename-project", id: project.id, title: "Rename project", value: project.name })}>Rename project</button>
+                        <button type="button" className="is-danger" onClick={() => openModal({ kind: "delete-project", id: project.id, title: "Delete this project?", value: "Delete “" + project.name + "”? Its pages will be kept as standalone pages." })}>Delete project</button>
                       </div>
                     )}
                   </div>
@@ -1029,8 +1053,8 @@ export default function WritingStudio() {
 
           {!sidebarOpen && plusMenuOpen && (
             <div className="writing-studio-plus-menu writing-studio-plus-menu-rail">
-              <button type="button" onClick={() => openModal({ kind: "create-project", title: "New project", value: "" })}><FolderPlus size={16} /> New project</button>
-              <button type="button" onClick={() => addPageFromMenu(activeProjectId)}><FilePlus2 size={16} /> New page</button>
+              <button type="button" disabled={!activeProjectId} onClick={() => addPageFromMenu(activeProjectId)}><FilePlus2 size={16} /> New Page in Project</button>
+              <button type="button" onClick={() => addPageFromMenu(null)}><FileText size={16} /> New Standalone Page</button>
             </div>
           )}
         </aside>
@@ -1135,24 +1159,9 @@ export default function WritingStudio() {
                 </label>
               </div>
               <div className="writing-studio-menu-group">
-                <div className="writing-studio-menu-label">Add to page</div>
-                <button type="button" className="writing-studio-menu-action" onClick={() => imageInputRef.current?.click()} disabled={!activePage}><ImagePlus size={17} /><span><strong>Add image</strong><small>Insert an image in the text</small></span></button>
-                <button type="button" className="writing-studio-menu-action" onClick={() => mediaInputRef.current?.click()} disabled={!activePage}><Video size={17} /><span><strong>Add media or file</strong><small>Audio, video, and attachments</small></span></button>
-                <button type="button" className="writing-studio-menu-action" onClick={() => runCommand("insertHorizontalRule")} disabled={!activePage}><Minus size={17} /><span><strong>Insert divider</strong><small>Separate sections of your page</small></span></button>
+                <div className="writing-studio-menu-label">Local sync folder</div>
+                <p className="writing-studio-menu-note">Folder selection will be added here.</p>
               </div>
-              <div className="writing-studio-menu-group">
-                <div className="writing-studio-menu-label">Import and export</div>
-                <button type="button" className="writing-studio-menu-action" onClick={() => importInputRef.current?.click()}><Upload size={17} /><span><strong>Import document</strong><small>Text, Markdown, HTML, or .doc</small></span></button>
-                <button type="button" className="writing-studio-menu-action is-featured" onClick={exportWordArchive}><Download size={17} /><span><strong>Export all as Word files</strong><small>ZIP with a folder for each project</small></span></button>
-                <button type="button" className="writing-studio-menu-action" onClick={exportCurrentWord} disabled={!activePage}><FileDown size={17} /><span><strong>Download this page as Word</strong><small>Word-compatible .doc file</small></span></button>
-                <button type="button" className="writing-studio-menu-action" onClick={exportCurrentPdf} disabled={!activePage}><FileDown size={17} /><span><strong>Download this page as PDF</strong><small>Use the browser print dialog</small></span></button>
-              </div>
-              <div className="writing-studio-menu-group">
-                <div className="writing-studio-menu-label">Current page</div>
-                <button type="button" className="writing-studio-menu-action" onClick={() => activePage && openModal({ kind: "rename-page", id: activePage.id, title: "Rename page", value: activePage.title || "" })} disabled={!activePage}><FileText size={17} /><span><strong>Rename page</strong><small>Change the page title</small></span></button>
-                {activeProject && <button type="button" className="writing-studio-menu-action" onClick={() => openModal({ kind: "rename-project", id: activeProject.id, title: "Rename project", value: activeProject.name })}><Folder size={17} /><span><strong>Rename project</strong><small>Change the project name</small></span></button>}
-              </div>
-              {importError && <p className="writing-studio-menu-error" role="alert">{importError}</p>}
             </div>
           </aside>
         )}
@@ -1233,7 +1242,7 @@ export default function WritingStudio() {
               <div><span className="writing-studio-eyebrow">WRITING STUDIO</span><h2>{modal.title}</h2></div>
               <button type="button" className="writing-studio-icon-button" onClick={() => setModal(null)} aria-label="Close dialog"><X size={18} /></button>
             </div>
-            {modal.kind === "delete-page" ? (
+            {modal.kind === "delete-page" || modal.kind === "delete-project" ? (
               <p className="writing-studio-modal-description">{modal.value}</p>
             ) : (
               <label className="writing-studio-modal-field">
@@ -1251,8 +1260,8 @@ export default function WritingStudio() {
             <div className="writing-studio-modal-actions">
               <button type="button" className="writing-studio-secondary-button" onClick={() => setModal(null)}>Cancel</button>
               <button type="submit" className={modal.kind === "delete-page" ? "writing-studio-danger-button" : "writing-studio-primary-button"}>
-                {modal.kind === "delete-page" ? "Delete page" : modal.kind.startsWith("create") ? "Create" : "Save changes"}
-                {modal.kind.startsWith("create") ? <Plus size={16} /> : modal.kind === "delete-page" ? <X size={16} /> : <Check size={16} />}
+                {modal.kind === "delete-page" ? "Delete page" : modal.kind === "delete-project" ? "Delete project" : modal.kind.startsWith("create") ? "Create" : "Save changes"}
+                {modal.kind.startsWith("create") ? <Plus size={16} /> : modal.kind.startsWith("delete") ? <X size={16} /> : <Check size={16} />}
               </button>
             </div>
           </form>
