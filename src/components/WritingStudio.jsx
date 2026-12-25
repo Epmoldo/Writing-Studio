@@ -1555,7 +1555,7 @@ export default function WritingStudio() {
             const nextSize = Number(event.target.value) || 18;
             if (applyInlineFormat("fontSize", nextSize + "px")) setFontSize(nextSize);
           }}>
-            {[14, 16, 18, 20, 22, 24, 28, 32, 36].map((size) => <option key={size} value={size}>{size}</option>)}
+            {[...new Set([14, 16, 18, 20, 22, 24, 28, 32, 36, fontSize])].sort((a, b) => a - b).map((size) => <option key={size} value={size}>{size}</option>)}
           </select>}
           {formatToolbarItems.includes("undo") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("undo")} title="Undo"><Undo2 size={17} /></button>}
           {formatToolbarItems.includes("redo") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("redo")} title="Redo"><Redo2 size={17} /></button>}
