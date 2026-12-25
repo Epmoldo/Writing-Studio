@@ -1,6 +1,6 @@
 import Dexie from "dexie";
 
-export const writingDb = new Dexie("LexioWritingDB");
+export const writingDb = new Dexie("WritingStudioDB");
 writingDb.version(1).stores({
   projects: "++id, name, createdAt, updatedAt",
   pages: "++id, projectId, title, createdAt, updatedAt"
