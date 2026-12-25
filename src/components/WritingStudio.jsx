@@ -145,11 +145,13 @@ function textToHtml(text) {
     .join("");
 }
 
-function documentHtml(title, body, fontFamily = DEFAULT_FONT, fontSize = 18) {
+function documentHtml(title, body, fontFamily = DEFAULT_FONT, fontSize = 18, layout = {}) {
+  const paperSize = ["A4", "Letter", "A5"].includes(layout.paperSize) ? layout.paperSize : "A4";
+  const pageMargins = [36, 48, 72, 96].includes(Number(layout.pageMargins)) ? Number(layout.pageMargins) : 72;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><title>' +
     escapeHtml(title) +
-    '</title><style>body{font-family:' + fontFamily + ';font-size:' + Number(fontSize || 18) +
-    'pt;line-height:1.75;max-width:760px;margin:48px auto;padding:0 24px;color:#171717}' +
+    '</title><style>@page{size:' + paperSize + ';margin:' + pageMargins + 'px}body{font-family:' + fontFamily + ';font-size:' + Number(fontSize || 18) +
+    'pt;line-height:1.75;max-width:760px;margin:0 auto;padding:0;color:#171717}'
     'img,video{max-width:100%;height:auto}audio{max-width:100%}' +
     'blockquote{border-left:3px solid #aaa;padding-left:1rem;color:#555;margin-left:0}' +
     'h1,h2,h3{line-height:1.3}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:6px}</style></head><body>' +
@@ -930,7 +932,7 @@ export default function WritingStudio() {
   const exportCurrentWord = async () => {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
-    const html = documentHtml(title, editor?.getHTML() || "", fontFamily, fontSize);
+    const html = documentHtml(title, editor?.getHTML() || "", fontFamily, fontSize, { paperSize, pageMargins });
     downloadBlob(new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" }),
       safeFilename(title, "document") + ".doc");
     setRightSidebarOpen(false);
@@ -946,7 +948,7 @@ export default function WritingStudio() {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
     printWindow.document.open();
-    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", fontFamily, fontSize));
+    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", fontFamily, fontSize, { paperSize, pageMargins }));
     printWindow.document.close();
     window.setTimeout(() => {
       try {
@@ -989,7 +991,7 @@ export default function WritingStudio() {
       const pageTitle = safeTitle(page.title);
       const folder = pageFolder;
       const body = rewriteEmbeddedMedia(page.content || "", folder, page.id, pageTitle, files);
-      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18);
+      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18, { paperSize: page.paperSize, pageMargins: page.pageMargins });
       const baseName = safeFilename(pageTitle);
       let documentName = baseName + ".doc";
       let suffix = 2;
@@ -1278,7 +1280,7 @@ export default function WritingStudio() {
                   }} />
                 </label>
                 <label className="writing-studio-switch-row">
-                  <span><strong>Word counter</strong><small>Show the current word count</small></span>
+                  <span><strong>Word & character count</strong><small>Show the current writing count</small></span>
                   <input type="checkbox" checked={showWordCount} onChange={(event) => {
                     const enabled = event.target.checked;
                     setShowWordCount(enabled);
