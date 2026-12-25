@@ -674,7 +674,6 @@ export default function WritingStudio() {
       case "insertTable": chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
       case "indent": chain.updateAttributes("paragraph", { marginLeft: "2em" }).run(); break;
       case "outdent": chain.updateAttributes("paragraph", { marginLeft: null }).run(); break;
-      case "justifyFull": chain.setTextAlign("justify").run(); break;
       case "undo": chain.undo().run(); break;
       case "redo": chain.redo().run(); break;
       default: return;
