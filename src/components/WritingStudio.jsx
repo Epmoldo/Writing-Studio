@@ -36,7 +36,17 @@ const PAGE_WIDTH_OPTIONS = [
   { label: "Extra wide", value: 1080 }
 ];
 const PREFERENCES_KEY = "lexio-writing-studio-preferences";
-const WORKSPACE_KEY = "lexio-writing-studio-last-workspace";
+const WORKSPACE_KEY = "writing-studio-last-workspace";
+const THEME_KEY = "writing-studio-theme";
+
+function readThemePreference() {
+  try { return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; }
+  catch { return "light"; }
+}
+
+function writeThemePreference(value) {
+  try { localStorage.setItem(THEME_KEY, value); } catch { /* Theme remains available for this session. */ }
+}
 
 function readWritingWorkspace() {
   try {
@@ -292,7 +302,8 @@ function rewriteEmbeddedMedia(html, archiveFolder, pageId, pageTitle, archiveFil
   return parsed.body.innerHTML;
 }
 
-export default function WritingStudio({ theme = "light" }) {
+export default function WritingStudio() {
+  const [themeMode, setThemeMode] = useState(readThemePreference);
   const [projects, setProjects] = useState([]);
   const [pages, setPages] = useState([]);
   const [activeProjectId, setActiveProjectId] = useState(null);
@@ -330,7 +341,7 @@ export default function WritingStudio({ theme = "light" }) {
   const lineSpacingRef = useRef(1.7);
   const pageWidthRef = useRef(820);
   const [fullScreen, setFullScreenState] = useState(false);
-  const dark = theme === "dark";
+  const dark = themeMode === "dark";
 
   const refresh = useCallback(async (preferredPageId, preferredProjectId, initial = false) => {
     await ensureWritingStarter();
@@ -1084,6 +1095,14 @@ export default function WritingStudio({ theme = "light" }) {
             <div className="writing-studio-menu-scroll">
               <div className="writing-studio-menu-group">
                 <div className="writing-studio-menu-label">Appearance</div>
+                <label className="writing-studio-switch-row">
+                  <span><strong>Dark theme</strong><small>Use a darker writing workspace</small></span>
+                  <input type="checkbox" checked={dark} onChange={(event) => {
+                    const nextTheme = event.target.checked ? "dark" : "light";
+                    setThemeMode(nextTheme);
+                    writeThemePreference(nextTheme);
+                  }} />
+                </label>
                 <label className="writing-studio-switch-row">
                   <span><strong>Format toolbar</strong><small>Floating formatting controls</small></span>
                   <input type="checkbox" checked={toolbarOpen} onChange={(event) => {
