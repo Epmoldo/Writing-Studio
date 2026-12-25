@@ -78,7 +78,7 @@ const AudioNode = Node.create({
   },
   parseHTML() { return [{ tag: "audio[src]" }]; },
   renderHTML({ HTMLAttributes }) {
-    return ["audio", mergeAttributes(HTMLAttributes, { controls: true }), 0];
+    return ["audio", mergeAttributes(HTMLAttributes, { controls: true })];
   }
 });
 
@@ -98,7 +98,7 @@ const VideoNode = Node.create({
   },
   parseHTML() { return [{ tag: "video[src]" }]; },
   renderHTML({ HTMLAttributes }) {
-    return ["video", mergeAttributes(HTMLAttributes, { controls: true }), 0];
+    return ["video", mergeAttributes(HTMLAttributes, { controls: true })];
   }
 });
 
