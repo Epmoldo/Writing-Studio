@@ -1376,12 +1376,11 @@ export default function WritingStudio() {
           {formatToolbarItems.includes("link") && (
             <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={insertLink} title="Insert or edit link"><Link2 size={17} /></button>
           )}
-          <span className="writing-studio-toolbar-divider" />
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyLeft")} title="Align left"><AlignLeft size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyCenter")} title="Align center"><AlignCenter size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyRight")} title="Align right"><AlignRight size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyFull")} title="Justify"><AlignJustify size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertHorizontalRule")} title="Divider"><Minus size={17} /></button>
+          {formatToolbarItems.includes("alignLeft") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyLeft")} title="Align left"><AlignLeft size={17} /></button>}
+          {formatToolbarItems.includes("alignCenter") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyCenter")} title="Align center"><AlignCenter size={17} /></button>}
+          {formatToolbarItems.includes("alignRight") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyRight")} title="Align right"><AlignRight size={17} /></button>}
+          {formatToolbarItems.includes("alignJustify") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyFull")} title="Justify"><AlignJustify size={17} /></button>}
+          {formatToolbarItems.includes("divider") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertHorizontalRule")} title="Divider"><Minus size={17} /></button>}
           <span className="writing-studio-toolbar-divider" />
           <select aria-label="Line and paragraph spacing" value={lineSpacing} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSpacing = Number(event.target.value) || 1.7;
