@@ -1234,3 +1234,57 @@
 }
 .writing-studio-word-count span { padding: 0 4px; }
 .writing-studio-page.has-page-guides { position: relative; }
+
+
+/* Compact, borderless icon chooser for optional toolbar controls. */
+.writing-studio-toolbar-customizer {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 10px;
+}
+.writing-studio-toolbar-customizer-trigger {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.writing-studio-toolbar-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px 0;
+}
+.writing-studio-toolbar-icon-option {
+  display: flex;
+  min-width: 0;
+  min-height: 55px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 2px;
+  color: var(--ws-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.writing-studio-toolbar-icon-option span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.writing-studio-toolbar-icon-option:hover {
+  color: var(--ws-text);
+  background: var(--ws-hover);
+}
+.writing-studio-toolbar-icon-option.is-selected {
+  color: var(--ws-accent);
+  background: color-mix(in srgb, var(--ws-accent) 10%, transparent);
+}
