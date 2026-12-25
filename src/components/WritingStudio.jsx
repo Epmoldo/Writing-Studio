@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEditor, EditorContent, BubbleMenu } from "@tiptap/react";
+import { writingStudioExtensions } from "../logic/tiptapExtensions.js";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, BookOpenText, Check,
   Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
@@ -359,6 +361,17 @@ export default function WritingStudio() {
   const pageWidthRef = useRef(820);
   const [fullScreen, setFullScreenState] = useState(false);
   const dark = themeMode === "dark";
+  const editor = useEditor({
+    extensions: writingStudioExtensions,
+    content: "",
+    editorProps: { attributes: { class: "writing-studio-editor", dir: "auto", role: "textbox", "aria-label": "Write your page", "aria-multiline": "true" } }
+  });
+
+  useEffect(() => {
+    if (!editor) return undefined;
+    editorRef.current = editor.view.dom;
+    return () => { editorRef.current = null; };
+  }, [editor]);
 
   const refresh = useCallback(async (preferredPageId, preferredProjectId, initial = false) => {
     await ensureWritingStarter();
@@ -394,7 +407,7 @@ export default function WritingStudio() {
     setActiveProjectId(projectId);
     setActivePageId(pageId);
     if (initial) workspaceRestored.current = true;
-  }, [activePageId, activeProjectId]);
+  }, [activePageId, activeProjectId, editor]);
 
   useEffect(() => {
     let cancelled = false;
@@ -474,11 +487,11 @@ export default function WritingStudio() {
   );
 
   useEffect(() => {
-    if (!editorRef.current) return;
+    if (!editor) return;
     if (!activePage) {
       lastLoadedPage.current = null;
       if (titleRef.current) titleRef.current.value = "";
-      editorRef.current.innerHTML = "";
+      editor.commands.clearContent(false);
       setWordCount(0);
       return;
     }
@@ -486,7 +499,7 @@ export default function WritingStudio() {
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     lastLoadedPage.current = activePage.id;
     if (titleRef.current) titleRef.current.value = activePage.title || "";
-    editorRef.current.innerHTML = activePage.content || "";
+    editor.commands.setContent(activePage.content || "", false);
     const nextFont = normalizeFontFamily(activePage.fontFamily || DEFAULT_FONT);
     const nextSize = Number(activePage.fontSize) || 18;
     const nextSpacing = Number(activePage.lineSpacing) || 1.7;
@@ -499,11 +512,12 @@ export default function WritingStudio() {
     fontSizeRef.current = nextSize;
     lineSpacingRef.current = nextSpacing;
     pageWidthRef.current = nextWidth;
-    editorRef.current.style.fontFamily = nextFont + ", Vazirmatn, serif";
-    editorRef.current.style.fontSize = nextSize + "px";
-    setWordCount(getWordCount(editorRef.current.innerText));
+    editor.view.dom.style.fontFamily = nextFont + ", Vazirmatn, serif";
+    editor.view.dom.style.fontSize = nextSize + "px";
+    editor.view.dom.style.lineHeight = String(nextSpacing);
+    setWordCount(getWordCount(editor.getText()));
     setSaveState("Saved");
-  }, [activePage]);
+  }, [activePage, editor]);
 
   useEffect(() => {
     const app = document.querySelector(".app");
@@ -541,15 +555,15 @@ export default function WritingStudio() {
   });
 
   const updateWordCount = useCallback(() => {
-    setWordCount(getWordCount(editorRef.current?.innerText || ""));
-  }, []);
+    setWordCount(getWordCount(editor?.getText() || ""));
+  }, [editor]);
 
   const saveNow = useCallback(async () => {
     const pageId = activePageId;
     if (!pageId) return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     const title = safeTitle(titleRef.current?.value);
-    const content = editorRef.current?.innerHTML || "";
+    const content = editor?.getHTML() || "";
     setSaveState("Saving…");
     try {
       const page = await writingDb.pages.get(pageId);
@@ -621,103 +635,46 @@ export default function WritingStudio() {
   }, []);
 
   const applyInlineFormat = useCallback((property, value) => {
-    const editor = editorRef.current;
-    const range = savedSelection.current?.cloneRange();
-    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
-      setSaveState("Place the cursor or select text first");
-      return false;
-    }
-
-    const selection = window.getSelection();
-    let nextRange;
-
-    if (range.collapsed) {
-      const marker = document.createElement("span");
-      marker.style[property] = value;
-      const markerText = document.createTextNode("\u200B");
-      marker.appendChild(markerText);
-      range.insertNode(marker);
-      nextRange = document.createRange();
-      nextRange.setStart(markerText, 1);
-      nextRange.collapse(true);
-    } else {
-      const wrapper = document.createElement("span");
-      wrapper.style[property] = value;
-      wrapper.appendChild(range.extractContents());
-      range.insertNode(wrapper);
-      nextRange = document.createRange();
-      nextRange.selectNodeContents(wrapper);
-    }
-
-    selection?.removeAllRanges();
-    selection?.addRange(nextRange);
-    savedSelection.current = nextRange.cloneRange();
+    if (!editor) return false;
+    const chain = editor.chain().focus();
+    if (property === "fontFamily") chain.setFontFamily(value).run();
+    else if (property === "fontSize") chain.setMark("textStyle", { fontSize: value }).run();
+    else if (property === "color") chain.setColor(value).run();
+    else return false;
     updateWordCount();
     scheduleSave();
     return true;
-  }, [updateWordCount, scheduleSave]);
+  }, [editor, updateWordCount, scheduleSave]);
 
   const runCommand = useCallback((command, value = null) => {
-    const editor = editorRef.current;
-    if (!editor || !restoreSelection()) {
-      editor?.focus();
-      return;
+    if (!editor) return;
+    const chain = editor.chain().focus();
+    switch (command) {
+      case "bold": chain.toggleBold().run(); break;
+      case "italic": chain.toggleItalic().run(); break;
+      case "underline": chain.toggleUnderline().run(); break;
+      case "strikeThrough": chain.toggleStrike().run(); break;
+      case "formatBlock":
+        if (String(value).toUpperCase() === "H1") chain.setHeading({ level: 1 }).run();
+        else if (String(value).toUpperCase() === "H2") chain.setHeading({ level: 2 }).run();
+        else if (String(value).toUpperCase() === "BLOCKQUOTE") chain.toggleBlockquote().run();
+        else chain.setParagraph().run();
+        break;
+      case "insertUnorderedList": chain.toggleBulletList().run(); break;
+      case "insertOrderedList": chain.toggleOrderedList().run(); break;
+      case "justifyLeft": chain.setTextAlign("left").run(); break;
+      case "justifyCenter": chain.setTextAlign("center").run(); break;
+      case "justifyRight": chain.setTextAlign("right").run(); break;
+      case "justifyFull": chain.setTextAlign("justify").run(); break;
+      case "insertHorizontalRule": chain.setHorizontalRule().run(); break;
+      case "undo": chain.undo().run(); break;
+      case "redo": chain.redo().run(); break;
+      default: return;
     }
-
-    const selection = window.getSelection();
-    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    let handledInline = false;
-
-    // Use real semantic elements for selected inline text. This avoids relying
-    // on browser-specific styleWithCSS output, which can be inconsistent across
-    // the bundled English fonts and RTL scripts.
-    if (range && !range.collapsed && (command === "bold" || command === "italic")) {
-      const startElement = range.startContainer.nodeType === Node.ELEMENT_NODE
-        ? range.startContainer
-        : range.startContainer.parentElement;
-      const endElement = range.endContainer.nodeType === Node.ELEMENT_NODE
-        ? range.endContainer
-        : range.endContainer.parentElement;
-      const blockFor = (node) => node?.closest?.("p,div,h1,h2,h3,h4,h5,h6,blockquote,li,pre");
-      const startBlock = blockFor(startElement);
-      const endBlock = blockFor(endElement);
-
-      if (startBlock && startBlock === endBlock && editor.contains(startBlock)) {
-        const style = window.getComputedStyle(startElement || editor);
-        const alreadyApplied = command === "bold"
-          ? (style.fontWeight === "bold" || Number.parseInt(style.fontWeight, 10) >= 600)
-          : style.fontStyle === "italic";
-        const wrapper = document.createElement(alreadyApplied ? "span" : (command === "bold" ? "strong" : "em"));
-        if (alreadyApplied) {
-          if (command === "bold") wrapper.style.fontWeight = "normal";
-          else wrapper.style.fontStyle = "normal";
-        }
-        wrapper.appendChild(range.extractContents());
-        range.insertNode(wrapper);
-        const nextRange = document.createRange();
-        nextRange.selectNodeContents(wrapper);
-        selection.removeAllRanges();
-        selection.addRange(nextRange);
-        savedSelection.current = nextRange.cloneRange();
-        handledInline = true;
-      }
-    }
-
-    if (!handledInline) {
-      // Keep block and list operations semantic. Enabling styleWithCSS here can
-      // produce margin/indent styling without a reliable list marker or block.
-      document.execCommand("styleWithCSS", false, false);
-      const commandValue = command === "formatBlock" && value
-        ? (String(value).startsWith("<") ? value : "<" + String(value).toLowerCase() + ">")
-        : value;
-      document.execCommand(command, false, commandValue);
-    }
-
-    rememberSelection();
     updateWordCount();
     scheduleSave();
     revealChrome();
-  }, [restoreSelection, rememberSelection, updateWordCount, scheduleSave, revealChrome]);
+  }, [editor, updateWordCount, scheduleSave, revealChrome]);
 
   const createProject = async (name) => {
     if (!name.trim()) return;
@@ -886,12 +843,11 @@ export default function WritingStudio() {
   };
 
   const insertHtml = useCallback((html) => {
-    restoreSelection();
-    document.execCommand("insertHTML", false, html);
-    rememberSelection();
+    if (!editor) return;
+    editor.chain().focus().insertContent(html).run();
     updateWordCount();
     scheduleSave();
-  }, [restoreSelection, rememberSelection, updateWordCount, scheduleSave]);
+  }, [editor, updateWordCount, scheduleSave]);
 
   const insertMedia = (event, kind = "media") => {
     const selectedFiles = Array.from(event.target.files || []);
@@ -918,7 +874,7 @@ export default function WritingStudio() {
   const exportCurrentWord = async () => {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
-    const html = documentHtml(title, editorRef.current?.innerHTML || "", fontFamily, fontSize);
+    const html = documentHtml(title, editor?.getHTML() || "", fontFamily, fontSize);
     downloadBlob(new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" }),
       safeFilename(title, "document") + ".doc");
     setRightSidebarOpen(false);
@@ -1190,28 +1146,24 @@ export default function WritingStudio() {
                     onKeyDown={(event) => { if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginTyping(); }}
                     aria-label="Page title"
                   />
-                  <div
-                    ref={editorRef}
-                    className="writing-studio-editor"
-                    contentEditable
-                    suppressContentEditableWarning
-                    spellCheck="true"
-                    role="textbox"
-                    dir="auto"
-                    aria-label="Write your page"
-                    aria-multiline="true"
-                    data-placeholder="Start writing..."
-                    style={{ fontFamily: fontFamily + ", Vazirmatn, serif", fontSize: fontSize + "px", lineHeight: lineSpacing, "--writing-paragraph-gap": LINE_SPACING_OPTIONS.find((option) => option.value === lineSpacing)?.paragraphGap || "0.7em" }}
-                    onInput={() => { updateWordCount(); scheduleSave(); beginTyping(); }}
+                  <div className="writing-studio-editor-shell"
+                    style={{ "--writing-paragraph-gap": LINE_SPACING_OPTIONS.find((option) => option.value === lineSpacing)?.paragraphGap || "0.7em" }}
                     onKeyDown={(event) => {
                       if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete" || event.key === "Enter") beginTyping();
                     }}
-                    onMouseUp={rememberSelection}
-                    onKeyUp={rememberSelection}
-                    onFocus={rememberSelection}
-                    onContextMenu={openContextMenu}
-                    onPaste={() => { window.setTimeout(() => { updateWordCount(); scheduleSave(); }, 0); }}
-                  />
+                    onContextMenu={openContextMenu}>
+                    <EditorContent editor={editor} />
+                    {editor && (
+                      <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }}>
+                        <div className="writing-studio-selection-menu">
+                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold"><Bold size={15} /></button>
+                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic"><Italic size={15} /></button>
+                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline"><Underline size={15} /></button>
+                          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight"><Feather size={15} /></button>
+                        </div>
+                      </BubbleMenu>
+                    )}
+                  </div>
                   {showWordCount && <div className="writing-studio-word-count writing-studio-chrome">{wordCount.toLocaleString()} {wordsLabel}</div>}
                 </article>
               </div>
@@ -1335,9 +1287,9 @@ export default function WritingStudio() {
             const nextSpacing = Number(event.target.value) || 1.7;
             setLineSpacing(nextSpacing);
             lineSpacingRef.current = nextSpacing;
-            if (editorRef.current) {
-              editorRef.current.style.lineHeight = String(nextSpacing);
-              editorRef.current.style.setProperty("--writing-paragraph-gap", LINE_SPACING_OPTIONS.find((option) => option.value === nextSpacing)?.paragraphGap || "0.7em");
+            if (editor) {
+              editor.view.dom.style.lineHeight = String(nextSpacing);
+              editor.view.dom.style.setProperty("--writing-paragraph-gap", LINE_SPACING_OPTIONS.find((option) => option.value === nextSpacing)?.paragraphGap || "0.7em");
             }
             scheduleSave();
           }}>
