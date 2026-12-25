@@ -957,3 +957,52 @@
 .writing-studio-font-option-sample { max-width: 100%; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .writing-studio-format-toolbar .writing-studio-font-picker { max-width: 170px; }
 @media (max-width: 680px) { .writing-studio-font-picker-trigger { min-width: 105px; max-width: 125px; } .writing-studio-font-picker-menu { width: min(290px, 85vw); } }
+
+
+/* The font picker is a labelled control, not a 34px icon button. */
+.writing-studio-format-toolbar .writing-studio-font-picker {
+  flex: 0 0 158px;
+  width: 158px;
+  max-width: 158px;
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-trigger {
+  display: inline-flex;
+  flex: 0 0 158px;
+  width: 158px;
+  min-width: 158px;
+  max-width: 158px;
+  height: 34px;
+  padding: 0 10px;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-menu {
+  width: 300px;
+  max-width: min(300px, 82vw);
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-option {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 8px 10px;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.writing-studio-format-toolbar .writing-studio-font-picker-option:hover {
+  background: var(--ws-hover);
+}
+@media (max-width: 680px) {
+  .writing-studio-format-toolbar .writing-studio-font-picker {
+    flex-basis: 132px;
+    width: 132px;
+    max-width: 132px;
+  }
+  .writing-studio-format-toolbar .writing-studio-font-picker-trigger {
+    flex-basis: 132px;
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+  }
+}
