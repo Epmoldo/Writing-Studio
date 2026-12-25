@@ -1323,18 +1323,24 @@ export default function WritingStudio() {
                         setFontMenuOpen(false);
                         return;
                       }
-                      const selection = window.getSelection();
-                      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-                      if (!range || range.collapsed || !editorRef.current.contains(range.commonAncestorContainer)) {
+                      const editor = editorRef.current;
+                      const range = savedSelection.current?.cloneRange();
+                      if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
                         setSaveState("Select text first");
                         setFontMenuOpen(false);
                         return;
                       }
-                      document.execCommand("styleWithCSS", false, true);
-                      document.execCommand("fontName", false, font.value.split(",")[0].replace(/^["']|["']$/g, ""));
-                      document.execCommand("styleWithCSS", false, false);
+                      const wrapper = document.createElement("span");
+                      wrapper.style.fontFamily = font.value;
+                      wrapper.appendChild(range.extractContents());
+                      range.insertNode(wrapper);
+                      const nextRange = document.createRange();
+                      nextRange.selectNodeContents(wrapper);
+                      const selection = window.getSelection();
+                      selection.removeAllRanges();
+                      selection.addRange(nextRange);
+                      savedSelection.current = nextRange.cloneRange();
                       setFontFamily(font.value);
-                      rememberSelection();
                       updateWordCount();
                       scheduleSave();
                       revealChrome();
@@ -1349,9 +1355,24 @@ export default function WritingStudio() {
           </div>
           <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSize = Number(event.target.value) || 18;
+            const editor = editorRef.current;
+            const range = savedSelection.current?.cloneRange();
+            if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+              setSaveState("Select text first");
+              return;
+            }
+            const wrapper = document.createElement("span");
+            wrapper.style.fontSize = nextSize + "px";
+            wrapper.appendChild(range.extractContents());
+            range.insertNode(wrapper);
+            const nextRange = document.createRange();
+            nextRange.selectNodeContents(wrapper);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+            savedSelection.current = nextRange.cloneRange();
             setFontSize(nextSize);
-            fontSizeRef.current = nextSize;
-            if (editorRef.current) editorRef.current.style.fontSize = nextSize + "px";
+            updateWordCount();
             scheduleSave();
           }}>
             {[14, 16, 18, 20, 22, 24, 28, 32, 36].map((size) => <option key={size} value={size}>{size}</option>)}
