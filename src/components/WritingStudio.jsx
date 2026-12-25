@@ -676,6 +676,7 @@ export default function WritingStudio() {
     if (!project) return;
     await saveNow();
     const projectPages = await writingDb.pages.where("projectId").equals(projectId).toArray();
+    const deletingActiveProject = activeProjectId === projectId;
     await writingDb.transaction("rw", writingDb.projects, writingDb.pages, async () => {
       await writingDb.pages.where("projectId").equals(projectId).modify({
         projectId: null,
@@ -687,10 +688,10 @@ export default function WritingStudio() {
     setModal(null);
     setItemMenu(null);
     lastLoadedPage.current = null;
-    const nextPageId = projectPages.some((page) => page.id === activePageId)
+    const nextPageId = deletingActiveProject
       ? projectPages[0]?.id ?? null
-      : activePageId;
-    await refresh(nextPageId, null);
+      : undefined;
+    await refresh(nextPageId, deletingActiveProject ? null : activeProjectId);
   };
 
   const goToStandalonePages = async () => {
