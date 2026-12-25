@@ -1150,7 +1150,7 @@
   flex-direction: column;
   min-width: 0;
 }
-.writing-studio-editor-shell > div { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; }
+.writing-studio-editor-shell > div { position: relative; z-index: 1; display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; }
 .writing-studio-editor audio,
 .writing-studio-editor video { max-width: 100%; }
 
