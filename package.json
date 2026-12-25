@@ -32,7 +32,15 @@
     "@tiptap/extension-task-item": "^2.11.5",
     "@tiptap/extension-placeholder": "^2.11.5",
     "@tiptap/extension-character-count": "^2.11.5",
-    "tippy.js": "^6.3.7"
+    "tippy.js": "^6.3.7",
+    "@fontsource/lora": "^5.1.1",
+    "@fontsource/crimson-text": "^5.1.1",
+    "@fontsource/roboto": "^5.1.1",
+    "@fontsource/libre-baskerville": "^5.1.1",
+    "@fontsource/patrick-hand": "^5.1.1",
+    "@fontsource/dancing-script": "^5.1.1",
+    "@fontsource/caveat": "^5.1.1",
+    "@fontsource/vazirmatn": "^5.1.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
