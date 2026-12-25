@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core";
+import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextStyle from "@tiptap/extension-text-style";
@@ -63,6 +63,45 @@ const ParagraphLayout = Extension.create({
   }
 });
 
+const AudioNode = Node.create({
+  name: "audio",
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      controls: { default: true },
+      preload: { default: "metadata" }
+    };
+  },
+  parseHTML() { return [{ tag: "audio[src]" }]; },
+  renderHTML({ HTMLAttributes }) {
+    return ["audio", mergeAttributes(HTMLAttributes, { controls: true }), 0];
+  }
+});
+
+const VideoNode = Node.create({
+  name: "video",
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      controls: { default: true },
+      preload: { default: "metadata" },
+      poster: { default: null }
+    };
+  },
+  parseHTML() { return [{ tag: "video[src]" }]; },
+  renderHTML({ HTMLAttributes }) {
+    return ["video", mergeAttributes(HTMLAttributes, { controls: true }), 0];
+  }
+});
+
 export const writingStudioExtensions = [
   StarterKit.configure({
     heading: { levels: [1, 2, 3] },
@@ -78,6 +117,8 @@ export const writingStudioExtensions = [
   TextAlign.configure({ types: ["heading", "paragraph"] }),
   Link.configure({ openOnClick: false, autolink: true, linkOnPaste: true }),
   Image.configure({ inline: false, allowBase64: true }),
+  AudioNode,
+  VideoNode,
   Table.configure({ resizable: true }),
   TableRow,
   TableHeader,
