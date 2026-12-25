@@ -1396,6 +1396,7 @@ export default function WritingStudio() {
           <label className="writing-studio-color-control" title="Text color">
             <span>A</span>
             <input aria-label="Text color" type="color" defaultValue="#333333" onMouseDown={() => { rememberSelection(); revealChrome(); }} onChange={(event) => {
+              restoreSelection();
               if (editor) editor.chain().focus().setColor(event.target.value).run();
               scheduleSave();
             }} />
