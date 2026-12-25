@@ -1273,6 +1273,32 @@ export default function WritingStudio() {
                     updateWritingPreference("toolbarOpen", enabled);
                   }} />
                 </label>
+                <div className="writing-studio-toolbar-customizer">
+                  <button type="button" className="writing-studio-secondary-button writing-studio-toolbar-customizer-trigger" aria-expanded={toolbarChooserOpen} onClick={() => setToolbarChooserOpen((open) => !open)}>
+                    <MoreHorizontal size={15} /> Customize toolbar
+                  </button>
+                  {toolbarChooserOpen && (
+                    <div className="writing-studio-toolbar-icon-grid" aria-label="Choose toolbar buttons">
+                      {[
+                        ["bold","Bold",Bold],["italic","Italic",Italic],["underline","Underline",Underline],["strikeThrough","Strikethrough",Strikethrough],
+                        ["heading1","Heading 1",Heading1],["heading2","Heading 2",Heading2],["heading3","Heading 3",Heading3],["quote","Quote",Quote],
+                        ["bulletList","Bulleted list",List],["numberedList","Numbered list",ListOrdered],["taskList","Task list",ListTodo],
+                        ["indent","Indent",IndentIncrease],["outdent","Outdent",IndentDecrease],["highlight","Highlight",Highlighter],
+                        ["textColor","Text color",Eraser],["clearFormatting","Clear formatting",Eraser],["link","Link",Link2]
+                      ].map(([key,label,Icon]) => (
+                        <button key={key} type="button" className={"writing-studio-toolbar-icon-option" + (formatToolbarItems.includes(key) ? " is-selected" : "")}
+                          aria-label={label} aria-pressed={formatToolbarItems.includes(key)} title={label}
+                          onClick={() => {
+                            const next = formatToolbarItems.includes(key) ? formatToolbarItems.filter((item) => item !== key) : [...formatToolbarItems, key];
+                            setFormatToolbarItems(next);
+                            updateWritingPreference("formatToolbarItems", next);
+                          }}>
+                          <Icon size={17} /><span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <label className="writing-studio-switch-row">
                   <span><strong>Word & character count</strong><small>Show the current writing count</small></span>
                   <input type="checkbox" checked={showWordCount} onChange={(event) => {
@@ -1365,39 +1391,46 @@ export default function WritingStudio() {
 
       {toolbarOpen && activePage && (
         <div className="writing-studio-format-toolbar writing-studio-floating-toolbar writing-studio-chrome" role="toolbar" aria-label="Text formatting" onMouseEnter={revealChrome}>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("bold")} title="Bold (Ctrl+B)"><Bold size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("italic")} title="Italic (Ctrl+I)"><Italic size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("underline")} title="Underline (Ctrl+U)"><Underline size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("strikeThrough")} title="Strikethrough"><Strikethrough size={17} /></button>
-          <span className="writing-studio-toolbar-divider" />
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H1")} title="Heading 1"><Heading1 size={18} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H2")} title="Heading 2"><Heading2 size={18} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "H3")} title="Heading 3"><Heading3 size={18} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("formatBlock", "BLOCKQUOTE")} title="Quote"><Quote size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertUnorderedList")} title="Bulleted list"><List size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertOrderedList")} title="Numbered list"><ListOrdered size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertTaskList")} title="Task list"><ListTodo size={17} /></button>
+          {[
+            { key: "bold", label: "Bold", Icon: Bold, command: "bold" },
+            { key: "italic", label: "Italic", Icon: Italic, command: "italic" },
+            { key: "underline", label: "Underline", Icon: Underline, command: "underline" },
+            { key: "strikeThrough", label: "Strikethrough", Icon: Strikethrough, command: "strikeThrough" },
+            { key: "heading1", label: "Heading 1", Icon: Heading1, command: "H1" },
+            { key: "heading2", label: "Heading 2", Icon: Heading2, command: "H2" },
+            { key: "heading3", label: "Heading 3", Icon: Heading3, command: "H3" },
+            { key: "quote", label: "Quote", Icon: Quote, command: "BLOCKQUOTE" },
+            { key: "bulletList", label: "Bulleted list", Icon: List, command: "insertUnorderedList" },
+            { key: "numberedList", label: "Numbered list", Icon: ListOrdered, command: "insertOrderedList" },
+            { key: "taskList", label: "Task list", Icon: ListTodo, command: "insertTaskList" },
+            { key: "indent", label: "Indent paragraph", Icon: IndentIncrease, command: "indent" },
+            { key: "outdent", label: "Remove indent", Icon: IndentDecrease, command: "outdent" },
+            { key: "highlight", label: "Highlight", Icon: Highlighter, command: "highlight" },
+            { key: "clearFormatting", label: "Clear formatting", Icon: Eraser, command: "clearFormatting" }
+          ].filter((item) => formatToolbarItems.includes(item.key)).map(({ key, label, Icon, command }) => (
+            <button key={key} type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand(command)} title={label}>
+              <Icon size={17} />
+            </button>
+          ))}
+          {formatToolbarItems.includes("textColor") && (
+            <label className="writing-studio-color-control" title="Text color">
+              <span>A</span>
+              <input aria-label="Text color" type="color" defaultValue="#333333" onMouseDown={() => { rememberSelection(); revealChrome(); }} onChange={(event) => {
+                restoreSelection();
+                if (editor) editor.chain().focus().setColor(event.target.value).run();
+                scheduleSave();
+              }} />
+            </label>
+          )}
+          {formatToolbarItems.includes("link") && (
+            <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={insertLink} title="Insert or edit link"><Link2 size={17} /></button>
+          )}
           <span className="writing-studio-toolbar-divider" />
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyLeft")} title="Align left"><AlignLeft size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyCenter")} title="Align center"><AlignCenter size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyRight")} title="Align right"><AlignRight size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyFull")} title="Justify"><AlignJustify size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("indent")} title="Indent paragraph"><IndentIncrease size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("outdent")} title="Remove indent"><IndentDecrease size={17} /></button>
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertHorizontalRule")} title="Divider"><Minus size={17} /></button>
-          <span className="writing-studio-toolbar-divider" />
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("highlight")} title="Highlight selected text"><Highlighter size={17} /></button>
-          <label className="writing-studio-color-control" title="Text color">
-            <span>A</span>
-            <input aria-label="Text color" type="color" defaultValue="#333333" onMouseDown={() => { rememberSelection(); revealChrome(); }} onChange={(event) => {
-              restoreSelection();
-              if (editor) editor.chain().focus().setColor(event.target.value).run();
-              scheduleSave();
-            }} />
-          </label>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("clearFormatting")} title="Clear formatting"><Eraser size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={insertLink} title="Insert or edit link"><Link2 size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertTable")} title="Insert 3 × 3 table"><Table2 size={17} /></button>
           <span className="writing-studio-toolbar-divider" />
           <select aria-label="Line and paragraph spacing" value={lineSpacing} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSpacing = Number(event.target.value) || 1.7;
@@ -1457,6 +1490,7 @@ export default function WritingStudio() {
           <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("redo")} title="Redo"><Redo2 size={17} /></button>
         </div>
       )}
+
 
       <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={(event) => insertMedia(event, "image")} />
       <input ref={mediaInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.txt,.md,.csv" multiple hidden onChange={(event) => insertMedia(event, "media")} />
