@@ -917,7 +917,7 @@ export default function WritingStudio() {
   const exportCurrentWord = async () => {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
-    const html = documentHtml(title, editor?.getHTML() || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { paperSize, pageMargins, lineSpacing });
+    const html = documentHtml(title, editor?.getHTML() || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { lineSpacing });
     downloadBlob(new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" }),
       safeFilename(title, "document") + ".doc");
     setRightSidebarOpen(false);
@@ -976,7 +976,7 @@ export default function WritingStudio() {
       const pageTitle = safeTitle(page.title);
       const folder = pageFolder;
       const body = rewriteEmbeddedMedia(page.content || "", folder, page.id, pageTitle, files);
-      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18, { paperSize: page.paperSize, pageMargins: page.pageMargins, lineSpacing: page.lineSpacing });
+      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18, { lineSpacing: page.lineSpacing });
       const baseName = safeFilename(pageTitle);
       let documentName = baseName + ".doc";
       let suffix = 2;
