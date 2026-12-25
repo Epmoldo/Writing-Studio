@@ -148,10 +148,11 @@ function textToHtml(text) {
 function documentHtml(title, body, fontFamily = DEFAULT_FONT, fontSize = 18, layout = {}) {
   const paperSize = ["A4", "Letter", "A5"].includes(layout.paperSize) ? layout.paperSize : "A4";
   const pageMargins = [36, 48, 72, 96].includes(Number(layout.pageMargins)) ? Number(layout.pageMargins) : 72;
+  const lineSpacing = Number(layout.lineSpacing) || 1.7;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><title>' +
     escapeHtml(title) +
     '</title><style>@page{size:' + paperSize + ';margin:' + pageMargins + 'px}body{font-family:' + fontFamily + ';font-size:' + Number(fontSize || 18) +
-    'pt;line-height:1.75;max-width:760px;margin:0 auto;padding:0;color:#171717}' +
+    'pt;line-height:' + lineSpacing + ';max-width:760px;margin:0 auto;padding:0;color:#171717}' +
     'img,video{max-width:100%;height:auto}audio{max-width:100%}' +
     'blockquote{border-left:3px solid #aaa;padding-left:1rem;color:#555;margin-left:0}' +
     'h1,h2,h3{line-height:1.3}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:6px}</style></head><body>' +
@@ -706,8 +707,8 @@ export default function WritingStudio() {
       case "highlight": chain.toggleHighlight({ color: "#fff2a8" }).run(); break;
       case "clearFormatting": chain.unsetAllMarks().clearNodes().run(); break;
       case "insertTable": chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); break;
-      case "indent": chain.updateAttributes("paragraph", { marginLeft: "2em" }).updateAttributes("heading", { marginLeft: "2em" }).run(); break;
-      case "outdent": chain.updateAttributes("paragraph", { marginLeft: null }).updateAttributes("heading", { marginLeft: null }).run(); break;
+      case "indent": (editor.isActive("heading") ? chain.updateAttributes("heading", { marginLeft: "2em" }) : chain.updateAttributes("paragraph", { marginLeft: "2em" })).run(); break;
+      case "outdent": (editor.isActive("heading") ? chain.updateAttributes("heading", { marginLeft: null }) : chain.updateAttributes("paragraph", { marginLeft: null })).run(); break;
       case "undo": chain.undo().run(); break;
       case "redo": chain.redo().run(); break;
       default: return;
@@ -932,7 +933,7 @@ export default function WritingStudio() {
   const exportCurrentWord = async () => {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
-    const html = documentHtml(title, editor?.getHTML() || "", fontFamily, fontSize, { paperSize, pageMargins });
+    const html = documentHtml(title, editor?.getHTML() || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { paperSize, pageMargins, lineSpacing });
     downloadBlob(new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" }),
       safeFilename(title, "document") + ".doc");
     setRightSidebarOpen(false);
@@ -948,7 +949,7 @@ export default function WritingStudio() {
     await saveNow();
     const title = safeTitle(titleRef.current?.value);
     printWindow.document.open();
-    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", fontFamily, fontSize, { paperSize, pageMargins }));
+    printWindow.document.write(documentHtml(title, editorRef.current?.innerHTML || "", activePage?.fontFamily || DEFAULT_FONT, Number(activePage?.fontSize) || 18, { paperSize, pageMargins, lineSpacing }));
     printWindow.document.close();
     window.setTimeout(() => {
       try {
@@ -991,7 +992,7 @@ export default function WritingStudio() {
       const pageTitle = safeTitle(page.title);
       const folder = pageFolder;
       const body = rewriteEmbeddedMedia(page.content || "", folder, page.id, pageTitle, files);
-      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18, { paperSize: page.paperSize, pageMargins: page.pageMargins });
+      const html = documentHtml(pageTitle, body, page.fontFamily || DEFAULT_FONT, Number(page.fontSize) || 18, { paperSize: page.paperSize, pageMargins: page.pageMargins, lineSpacing: page.lineSpacing });
       const baseName = safeFilename(pageTitle);
       let documentName = baseName + ".doc";
       let suffix = 2;
