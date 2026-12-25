@@ -1315,3 +1315,55 @@
 .writing-studio-margin-handle.is-top { left: 0; right: 0; height: 5px; transform: translateY(-2px); cursor: ns-resize; }
 .writing-studio-margin-handle:hover { opacity: 1; }
 .writing-studio-page-width-control input[type="range"] { width: 100%; accent-color: var(--ws-accent); }
+
+
+/* Word actions and the in-app English-to-Persian translation card. */
+.writing-studio-context-word {
+  padding: 6px 10px 8px;
+  color: var(--ws-text);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.writing-studio-context-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 0;
+}
+.writing-studio-context-suggestions > span {
+  padding: 4px 10px;
+  color: var(--ws-muted);
+  font-size: 10px;
+}
+.writing-studio-translation-panel {
+  position: fixed;
+  z-index: 120;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  width: min(300px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 16px;
+  color: var(--ws-text);
+  background: var(--ws-panel);
+  border: 1px solid var(--ws-border);
+  border-radius: 13px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.18);
+}
+.writing-studio-translation-panel > button {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  color: var(--ws-muted);
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+.writing-studio-translation-panel small { color: var(--ws-muted); font-size: 10px; }
+.writing-studio-translation-panel strong { font-size: 14px; }
+.writing-studio-translation-panel span { font-size: 17px; line-height: 1.5; direction: rtl; text-align: right; }
