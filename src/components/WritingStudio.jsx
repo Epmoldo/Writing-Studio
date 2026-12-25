@@ -339,9 +339,6 @@ export default function WritingStudio() {
   const [fontMenuPosition, setFontMenuPosition] = useState(null);
   const [lineSpacing, setLineSpacing] = useState(1.7);
   const [pageWidth, setPageWidth] = useState(820);
-  const [paperSize, setPaperSize] = useState("A4");
-  const [pageMargins, setPageMargins] = useState(72);
-  const [showPageGuides, setShowPageGuides] = useState(true);
   const [wordCount, setWordCount] = useState(0);
   const [characterCount, setCharacterCount] = useState(0);
   const [chromeVisible, setChromeVisible] = useState(true);
@@ -370,9 +367,6 @@ export default function WritingStudio() {
   const fontSizeRef = useRef(18);
   const lineSpacingRef = useRef(1.7);
   const pageWidthRef = useRef(820);
-  const paperSizeRef = useRef("A4");
-  const pageMarginsRef = useRef(72);
-  const showPageGuidesRef = useRef(true);
   const savedEditorSelection = useRef(null);
   const [fullScreen, setFullScreenState] = useState(false);
   const dark = themeMode === "dark";
@@ -520,23 +514,14 @@ export default function WritingStudio() {
     const nextSize = Number(activePage.fontSize) || 18;
     const nextSpacing = Number(activePage.lineSpacing) || 1.7;
     const nextWidth = Number(activePage.pageWidth) || 820;
-    const nextPaperSize = ["A4", "Letter", "A5"].includes(activePage.paperSize) ? activePage.paperSize : "A4";
-    const nextMargins = [36, 48, 72, 96].includes(Number(activePage.pageMargins)) ? Number(activePage.pageMargins) : 72;
-    const nextPageGuides = activePage.showPageGuides !== false;
     setFontFamily(nextFont);
     setFontSize(nextSize);
     setLineSpacing(nextSpacing);
     setPageWidth(nextWidth);
-    setPaperSize(nextPaperSize);
-    setPageMargins(nextMargins);
-    setShowPageGuides(nextPageGuides);
     fontFamilyRef.current = nextFont;
     fontSizeRef.current = nextSize;
     lineSpacingRef.current = nextSpacing;
     pageWidthRef.current = nextWidth;
-    paperSizeRef.current = nextPaperSize;
-    pageMarginsRef.current = nextMargins;
-    showPageGuidesRef.current = nextPageGuides;
     editor.view.dom.style.fontFamily = nextFont + ", Vazirmatn, serif";
     editor.view.dom.style.fontSize = nextSize + "px";
     editor.view.dom.style.lineHeight = String(nextSpacing);
@@ -597,7 +582,7 @@ export default function WritingStudio() {
       const page = await writingDb.pages.get(pageId);
       if (!page || page.deletedAt) return;
       await writingDb.pages.update(pageId, {
-        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, pageWidth: pageWidthRef.current, paperSize: paperSizeRef.current, pageMargins: pageMarginsRef.current, showPageGuides: showPageGuidesRef.current, updatedAt: stamp()
+        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, pageWidth: pageWidthRef.current, updatedAt: stamp()
       });
       notifySyncChange();
       const parentProjectId = page.projectId || activeProjectId;
@@ -769,9 +754,6 @@ export default function WritingStudio() {
       fontSize: fontSizeRef.current,
       lineSpacing: lineSpacingRef.current,
       pageWidth: pageWidthRef.current,
-      paperSize: paperSizeRef.current,
-      pageMargins: pageMarginsRef.current,
-      showPageGuides: showPageGuidesRef.current,
       createdAt: now,
       updatedAt: now
     });
@@ -1208,11 +1190,9 @@ export default function WritingStudio() {
           <div className="writing-studio-writing-area">
             {activePage ? (
               <div className="writing-studio-page-scroll" key={activePage.id}>
-                <article className={"writing-studio-page" + (showPageGuides ? " has-page-guides" : "")} style={{
-                  width: `min(${Math.min(pageWidth, ({ A4: 794, Letter: 816, A5: 559 }[paperSize] || 794))}px, 100%)`,
-                  minHeight: ({ A4: 1123, Letter: 1056, A5: 794 }[paperSize] || 1123),
-                  padding: `${pageMargins}px ${pageMargins}px 100px`,
-                  "--writing-paper-height": `${({ A4: 1123, Letter: 1056, A5: 794 }[paperSize] || 1123)}px`
+                <article className="writing-studio-page" style={{
+                  width: `min(${pageWidth}px, 100%)`,
+                  padding: "72px 72px 100px"
                 }}>
                   <input
                     ref={titleRef}
@@ -1224,7 +1204,7 @@ export default function WritingStudio() {
                     onKeyDown={(event) => { if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginTyping(); }}
                     aria-label="Page title"
                   />
-                  <div className={"writing-studio-editor-shell" + (showPageGuides ? " has-page-guides" : "")}
+                  <div className="writing-studio-editor-shell"
                     style={{ "--writing-paragraph-gap": LINE_SPACING_OPTIONS.find((option) => option.value === lineSpacing)?.paragraphGap || "0.7em" }}
                     onKeyDown={(event) => {
                       if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete" || event.key === "Enter") beginTyping();
@@ -1319,34 +1299,6 @@ export default function WritingStudio() {
                   }}>
                     {PAGE_WIDTH_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
-                </label>
-              </div>
-              <div className="writing-studio-menu-group">
-                <div className="writing-studio-menu-label">Page layout</div>
-                <label className="writing-studio-page-width-control">
-                  <span>Paper size</span>
-                  <select aria-label="Paper size" value={paperSize} disabled={!activePage} onChange={(event) => {
-                    const next = event.target.value;
-                    setPaperSize(next); paperSizeRef.current = next; scheduleSave();
-                  }}>
-                    <option value="A4">A4</option><option value="Letter">US Letter</option><option value="A5">A5</option>
-                  </select>
-                </label>
-                <label className="writing-studio-page-width-control">
-                  <span>Page margins</span>
-                  <select aria-label="Page margins" value={pageMargins} disabled={!activePage} onChange={(event) => {
-                    const next = Number(event.target.value) || 72;
-                    setPageMargins(next); pageMarginsRef.current = next; scheduleSave();
-                  }}>
-                    <option value={36}>Narrow</option><option value={48}>Moderate</option><option value={72}>Normal</option><option value={96}>Wide</option>
-                  </select>
-                </label>
-                <label className="writing-studio-switch-row">
-                  <span><strong>Page-break guides</strong><small>Show approximate paper boundaries while writing</small></span>
-                  <input type="checkbox" checked={showPageGuides} disabled={!activePage} onChange={(event) => {
-                    const enabled = event.target.checked;
-                    setShowPageGuides(enabled); showPageGuidesRef.current = enabled; scheduleSave();
-                  }} />
                 </label>
               </div>
               <div className="writing-studio-menu-group">
