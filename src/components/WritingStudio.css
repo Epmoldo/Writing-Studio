@@ -1006,3 +1006,38 @@
     max-width: 132px;
   }
 }
+
+
+/* Rendered in document.body so the floating toolbar's scroll viewport cannot clip it. */
+.writing-studio-font-picker-menu-portal {
+  position: fixed !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 300px !important;
+  max-width: min(300px, calc(100vw - 16px)) !important;
+  max-height: min(420px, 65vh) !important;
+  overflow-y: auto !important;
+  padding: 7px !important;
+  background: var(--ws-panel) !important;
+  border: 1px solid var(--ws-border) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 12px 35px rgba(0,0,0,.24) !important;
+}
+.writing-studio-font-picker-menu-portal .writing-studio-font-picker-option {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 52px !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  border-radius: 8px !important;
+}
+.writing-studio-font-picker-menu-portal .writing-studio-font-picker-option:hover,
+.writing-studio-font-picker-menu-portal .writing-studio-font-picker-option:focus-visible {
+  background: var(--ws-hover) !important;
+  border-color: var(--ws-border) !important;
+}
