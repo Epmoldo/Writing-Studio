@@ -338,7 +338,9 @@ export default function WritingStudio() {
   const fontPickerTriggerRef = useRef(null);
   const [fontMenuPosition, setFontMenuPosition] = useState(null);
   const [lineSpacing, setLineSpacing] = useState(7);
-  const [pageWidth, setPageWidth] = useState(820);
+  const [pageMargins, setPageMargins] = useState({ left: 72, right: 72, top: 72 });
+  const [showMarginGuides, setShowMarginGuides] = useState(false);
+  const [marginDrag, setMarginDrag] = useState(null);
   const [wordCount, setWordCount] = useState(0);
   const [characterCount, setCharacterCount] = useState(0);
   const [chromeVisible, setChromeVisible] = useState(true);
@@ -366,7 +368,8 @@ export default function WritingStudio() {
   const fontFamilyRef = useRef(DEFAULT_FONT);
   const fontSizeRef = useRef(18);
   const lineSpacingRef = useRef(7);
-  const pageWidthRef = useRef(820);
+  const pageMarginsRef = useRef({ left: 72, right: 72, top: 72 });
+  const pageArticleRef = useRef(null);
   const savedEditorSelection = useRef(null);
   const [fullScreen, setFullScreenState] = useState(false);
   const dark = themeMode === "dark";
@@ -514,15 +517,20 @@ export default function WritingStudio() {
     const nextSize = Number(activePage.fontSize) || 18;
     const storedSpacing = Number(activePage.lineSpacing);
     const nextSpacing = storedSpacing >= 4 && storedSpacing <= 30 ? storedSpacing : 7;
-    const nextWidth = Number(activePage.pageWidth) || 820;
+    const nextMargins = {
+      left: Math.max(20, Number(activePage.marginLeft) || 72),
+      right: Math.max(20, Number(activePage.marginRight) || 72),
+      top: Math.max(20, Number(activePage.marginTop) || 72)
+    };
     setFontFamily(nextFont);
     setFontSize(nextSize);
     setLineSpacing(nextSpacing);
-    setPageWidth(nextWidth);
+    setPageMargins(nextMargins);
+    pageMarginsRef.current = nextMargins;
     fontFamilyRef.current = nextFont;
     fontSizeRef.current = nextSize;
     lineSpacingRef.current = nextSpacing;
-    pageWidthRef.current = nextWidth;
+    
     editor.view.dom.style.fontFamily = nextFont + ", Vazirmatn, serif";
     editor.view.dom.style.fontSize = nextSize + "px";
     editor.view.dom.style.lineHeight = nextSpacing + "mm";
@@ -583,7 +591,7 @@ export default function WritingStudio() {
       const page = await writingDb.pages.get(pageId);
       if (!page || page.deletedAt) return;
       await writingDb.pages.update(pageId, {
-        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, pageWidth: pageWidthRef.current, updatedAt: stamp()
+        title, content, fontFamily: fontFamilyRef.current, fontSize: fontSizeRef.current, lineSpacing: lineSpacingRef.current, marginLeft: pageMarginsRef.current.left, marginRight: pageMarginsRef.current.right, marginTop: pageMarginsRef.current.top, updatedAt: stamp()
       });
       notifySyncChange();
       const parentProjectId = page.projectId || activeProjectId;
@@ -754,7 +762,9 @@ export default function WritingStudio() {
       fontFamily: fontFamilyRef.current,
       fontSize: fontSizeRef.current,
       lineSpacing: lineSpacingRef.current,
-      pageWidth: pageWidthRef.current,
+      marginLeft: pageMarginsRef.current.left,
+      marginRight: pageMarginsRef.current.right,
+      marginTop: pageMarginsRef.current.top,
       createdAt: now,
       updatedAt: now
     });
@@ -1044,6 +1054,32 @@ export default function WritingStudio() {
     hideChromeWhileTyping();
   };
 
+  const updatePageMargin = (side, value) => {
+    const next = { ...pageMarginsRef.current, [side]: Math.round(Math.max(20, Math.min(300, value))) };
+    pageMarginsRef.current = next;
+    setPageMargins(next);
+  };
+
+  const handleMarginPointerDown = (event, side) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setMarginDrag(side);
+  };
+
+  const handleMarginPointerMove = (event) => {
+    if (!marginDrag || !pageArticleRef.current) return;
+    const rect = pageArticleRef.current.getBoundingClientRect();
+    if (marginDrag === "left") updatePageMargin("left", event.clientX - rect.left);
+    if (marginDrag === "right") updatePageMargin("right", rect.right - event.clientX);
+    if (marginDrag === "top") updatePageMargin("top", event.clientY - rect.top);
+  };
+
+  const finishMarginDrag = () => {
+    if (!marginDrag) return;
+    setMarginDrag(null);
+    scheduleSave();
+  };
+
   useEffect(() => {
     if (!editor) return undefined;
     const handleEditorUpdate = () => {
@@ -1212,7 +1248,15 @@ export default function WritingStudio() {
           <div className="writing-studio-writing-area">
             {activePage ? (
               <div className="writing-studio-page-scroll" key={activePage.id}>
-                <article className="writing-studio-page" style={{ width: "100%", padding: "72px 72px 100px" }}>
+                <article ref={pageArticleRef} className={"writing-studio-page" + (showMarginGuides ? " has-margin-guides" : "")} style={{ width: "100%", padding: pageMargins.top + "px " + pageMargins.right + "px 100px " + pageMargins.left + "px" }} onPointerMove={handleMarginPointerMove} onPointerUp={finishMarginDrag} onPointerCancel={finishMarginDrag}>
+                  {showMarginGuides && <div className="writing-studio-margin-guides" aria-label="Draggable page margins">
+                    <div className="writing-studio-margin-line is-left" style={{ left: pageMargins.left }} />
+                    <div className="writing-studio-margin-line is-right" style={{ right: pageMargins.right }} />
+                    <div className="writing-studio-margin-line is-top" style={{ top: pageMargins.top }} />
+                    <button type="button" className="writing-studio-margin-handle is-left" style={{ left: pageMargins.left }} aria-label="Drag left margin" onPointerDown={(event) => handleMarginPointerDown(event, "left")} />
+                    <button type="button" className="writing-studio-margin-handle is-right" style={{ right: pageMargins.right }} aria-label="Drag right margin" onPointerDown={(event) => handleMarginPointerDown(event, "right")} />
+                    <button type="button" className="writing-studio-margin-handle is-top" style={{ top: pageMargins.top }} aria-label="Drag top margin" onPointerDown={(event) => handleMarginPointerDown(event, "top")} />
+                  </div>}
                   <input
                     ref={titleRef}
                     className="writing-studio-title"
@@ -1310,6 +1354,17 @@ export default function WritingStudio() {
                 </label>
               </div>
 
+              <div className="writing-studio-menu-group">
+                <div className="writing-studio-menu-label">Page margins</div>
+                <label className="writing-studio-switch-row">
+                  <span><strong>Show margin guides</strong><small>Drag the guides on the writing area</small></span>
+                  <input type="checkbox" checked={showMarginGuides} onChange={(event) => setShowMarginGuides(event.target.checked)} />
+                </label>
+                {(["left", "right", "top"]).map((side) => <label className="writing-studio-page-width-control" key={side}>
+                  <span>{side[0].toUpperCase() + side.slice(1)} margin ({pageMargins[side]} px)</span>
+                  <input type="range" min="20" max="300" step="1" value={pageMargins[side]} disabled={!activePage} onChange={(event) => updatePageMargin(side, Number(event.target.value))} onMouseUp={scheduleSave} onTouchEnd={scheduleSave} />
+                </label>)}
+              </div>
               <div className="writing-studio-menu-group">
                 <div className="writing-studio-menu-label">Local sync folder</div>
                 <div className="writing-studio-sync-card">
