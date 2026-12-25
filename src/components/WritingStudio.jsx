@@ -1362,7 +1362,7 @@ export default function WritingStudio() {
           </div>
           {fontMenuOpen && fontMenuPosition && createPortal(
             <div className="writing-studio-font-picker-menu writing-studio-font-picker-menu-portal" role="menu" aria-label="Available fonts"
-              style={{ left: fontMenuPosition.left, bottom: fontMenuPosition.bottom }}>
+              style={{ left: fontMenuPosition.left, bottom: fontMenuPosition.bottom, backgroundColor: dark ? "#1c1d21" : "#fbfbfc", color: dark ? "#f1f2f4" : "#202124", borderColor: dark ? "#454750" : "#e8e9ec", "--ws-hover": dark ? "#30323a" : "#f0f1f4" }}>
               {FONT_OPTIONS.map((font) => (
                 <button type="button" role="menuitem" key={font.label}
                   className={"writing-studio-font-picker-option" + (font.value === fontFamily ? " is-active" : "")}
