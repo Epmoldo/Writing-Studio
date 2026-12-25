@@ -1055,6 +1055,27 @@ export default function WritingStudio() {
     return () => editor.off("update", handleEditorUpdate);
   }, [editor, updateWordCount, scheduleSave, hideChromeWhileTyping]);
 
+  useEffect(() => {
+    if (!editor) return undefined;
+    const syncSelectionFormatting = () => {
+      const attrs = editor.getAttributes("textStyle") || {};
+      const family = attrs.fontFamily;
+      const size = attrs.fontSize;
+      if (family) setFontFamily(normalizeFontFamily(family));
+      else if (editor.state.selection.empty) setFontFamily(DEFAULT_FONT);
+      if (size) {
+        const parsed = Number.parseFloat(size);
+        if (Number.isFinite(parsed)) setFontSize(parsed);
+      } else if (editor.state.selection.empty) setFontSize(18);
+    };
+    editor.on("selectionUpdate", syncSelectionFormatting);
+    editor.on("transaction", syncSelectionFormatting);
+    return () => {
+      editor.off("selectionUpdate", syncSelectionFormatting);
+      editor.off("transaction", syncSelectionFormatting);
+    };
+  }, [editor]);
+
 
   const visiblePageTitle = activePage?.title || "Untitled page";
   const wordsLabel = wordCount === 1 ? "word" : "words";
