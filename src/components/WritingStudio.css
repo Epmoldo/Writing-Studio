@@ -1300,3 +1300,18 @@
   font-size: 11px;
   line-height: 1.5;
 }
+
+
+/* Draggable, per-page margin rulers. */
+.writing-studio-page { position: relative; }
+.writing-studio-margin-guides { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.writing-studio-margin-line { position: absolute; pointer-events: none; border-color: color-mix(in srgb, var(--ws-accent) 65%, transparent); }
+.writing-studio-margin-line.is-left,
+.writing-studio-margin-line.is-right { top: 0; bottom: 0; border-left: 1px dashed; }
+.writing-studio-margin-line.is-top { left: 0; right: 0; border-top: 1px dashed; }
+.writing-studio-margin-handle { position: absolute; z-index: 2; display: block; padding: 0; border: 0; background: var(--ws-accent); opacity: .8; pointer-events: auto; touch-action: none; cursor: ew-resize; }
+.writing-studio-margin-handle.is-left,
+.writing-studio-margin-handle.is-right { top: 0; bottom: 0; width: 5px; transform: translateX(-2px); }
+.writing-studio-margin-handle.is-top { left: 0; right: 0; height: 5px; transform: translateY(-2px); cursor: ns-resize; }
+.writing-studio-margin-handle:hover { opacity: 1; }
+.writing-studio-page-width-control input[type="range"] { width: 100%; accent-color: var(--ws-accent); }
