@@ -1193,22 +1193,6 @@
 
 
 /* Page layout, task lists, and the character counter. */
-.writing-studio-editor-shell.has-page-guides { position: relative; }
-.writing-studio-editor-shell.has-page-guides::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--writing-paper-height, 1123px) - 1px),
-    color-mix(in srgb, var(--ws-muted) 28%, transparent) calc(var(--writing-paper-height, 1123px) - 1px),
-    color-mix(in srgb, var(--ws-muted) 28%, transparent) var(--writing-paper-height, 1123px)
-  );
-}
-.writing-studio-editor-shell > .tiptap { position: relative; z-index: 1; }
 .writing-studio-editor ul[data-type="taskList"] {
   list-style: none !important;
   padding-inline-start: 0 !important;
@@ -1233,7 +1217,6 @@
   background: color-mix(in srgb, var(--ws-accent) 12%, var(--ws-panel));
 }
 .writing-studio-word-count span { padding: 0 4px; }
-.writing-studio-page.has-page-guides { position: relative; }
 
 
 /* Compact, borderless icon chooser for optional toolbar controls. */
