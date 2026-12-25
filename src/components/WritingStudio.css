@@ -1141,3 +1141,14 @@
 .writing-studio-editor .task-list li { display: flex; align-items: flex-start; gap: .55em; }
 .writing-studio-editor .task-list li > label { flex: 0 0 auto; user-select: none; }
 .writing-studio-editor .task-list li > div { flex: 1 1 auto; min-width: 0; }
+
+.writing-studio-editor-shell {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 58vh;
+  flex-direction: column;
+  min-width: 0;
+}
+.writing-studio-editor-shell > div { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; }
+.writing-studio-editor audio,
+.writing-studio-editor video { max-width: 100%; }
