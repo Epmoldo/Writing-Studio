@@ -1048,7 +1048,7 @@ export default function WritingStudio() {
     const selectedText = selection && !selection.empty
       ? editor.state.doc.textBetween(selection.from, selection.to, " ").trim()
       : window.getSelection()?.toString().trim() || "";
-    const word = selectedText.split(/\\s+/)[0]?.replace(/^[^\\p{L}]+|[^\\p{L}'-]+$/gu, "") || "";
+    const word = selectedText.split(/\s+/)[0]?.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, "") || "";
     setWordSuggestions([]);
     setContextMenu({
       x: Math.max(8, Math.min(event.clientX, window.innerWidth - 250)),
