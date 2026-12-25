@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, BookOpenText, Check,
   Download, Feather, FileDown, FilePlus2, FileText, Folder, FolderPlus, Heading1, Heading2,
@@ -325,6 +326,8 @@ export default function WritingStudio() {
   const [fontFamily, setFontFamily] = useState(DEFAULT_FONT);
   const [fontSize, setFontSize] = useState(18);
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const fontPickerTriggerRef = useRef(null);
+  const [fontMenuPosition, setFontMenuPosition] = useState(null);
   const [lineSpacing, setLineSpacing] = useState(1.7);
   const [pageWidth, setPageWidth] = useState(820);
   const [wordCount, setWordCount] = useState(0);
@@ -1305,54 +1308,59 @@ export default function WritingStudio() {
           </select>
           <span className="writing-studio-toolbar-divider" />
           <div className="writing-studio-font-picker">
-            <button type="button" className="writing-studio-font-picker-trigger" aria-label="Choose font" aria-expanded={fontMenuOpen}
+            <button ref={fontPickerTriggerRef} type="button" className="writing-studio-font-picker-trigger" aria-label="Choose font" aria-expanded={fontMenuOpen}
               onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }}
-              onClick={() => setFontMenuOpen((open) => !open)}>
+              onClick={() => {
+                if (fontMenuOpen) {
+                  setFontMenuOpen(false);
+                  return;
+                }
+                const rect = fontPickerTriggerRef.current?.getBoundingClientRect();
+                if (rect) setFontMenuPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 308)), bottom: window.innerHeight - rect.top + 8 });
+                setFontMenuOpen(true);
+              }}>
               <span style={{ fontFamily: fontFamily + ", Vazirmatn, serif" }}>{FONT_OPTIONS.find((font) => font.value === fontFamily)?.label || "Font"}</span>
               <span className="writing-studio-font-picker-chevron">▾</span>
             </button>
-            {fontMenuOpen && (
-              <div className="writing-studio-font-picker-menu" role="menu" aria-label="Available fonts">
-                {FONT_OPTIONS.map((font) => (
-                  <button type="button" role="menuitem" key={font.label}
-                    className={"writing-studio-font-picker-option" + (font.value === fontFamily ? " is-active" : "")}
-                    style={{ fontFamily: font.value + ", Vazirmatn, serif" }}
-                    onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }}
-                    onClick={() => {
-                      if (!editorRef.current || !restoreSelection()) {
-                        setFontMenuOpen(false);
-                        return;
-                      }
-                      const editor = editorRef.current;
-                      const range = savedSelection.current?.cloneRange();
-                      if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
-                        setSaveState("Select text first");
-                        setFontMenuOpen(false);
-                        return;
-                      }
-                      const wrapper = document.createElement("span");
-                      wrapper.style.fontFamily = font.value;
-                      wrapper.appendChild(range.extractContents());
-                      range.insertNode(wrapper);
-                      const nextRange = document.createRange();
-                      nextRange.selectNodeContents(wrapper);
-                      const selection = window.getSelection();
-                      selection.removeAllRanges();
-                      selection.addRange(nextRange);
-                      savedSelection.current = nextRange.cloneRange();
-                      setFontFamily(font.value);
-                      updateWordCount();
-                      scheduleSave();
-                      revealChrome();
-                      setFontMenuOpen(false);
-                    }}>
-                    <span className="writing-studio-font-option-name">{font.label}</span>
-                    <span className="writing-studio-font-option-sample" dir={font.label.startsWith("B ") ? "rtl" : "auto"}>{font.sample}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
+          {fontMenuOpen && fontMenuPosition && createPortal(
+            <div className="writing-studio-font-picker-menu writing-studio-font-picker-menu-portal" role="menu" aria-label="Available fonts"
+              style={{ left: fontMenuPosition.left, bottom: fontMenuPosition.bottom }}>
+              {FONT_OPTIONS.map((font) => (
+                <button type="button" role="menuitem" key={font.label}
+                  className={"writing-studio-font-picker-option" + (font.value === fontFamily ? " is-active" : "")}
+                  style={{ fontFamily: font.value + ", Vazirmatn, serif" }}
+                  onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }}
+                  onClick={() => {
+                    const editor = editorRef.current;
+                    const range = savedSelection.current?.cloneRange();
+                    if (!editor || !range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+                      setSaveState("Select text first");
+                      setFontMenuOpen(false);
+                      return;
+                    }
+                    const wrapper = document.createElement("span");
+                    wrapper.style.fontFamily = font.value;
+                    wrapper.appendChild(range.extractContents());
+                    range.insertNode(wrapper);
+                    const nextRange = document.createRange();
+                    nextRange.selectNodeContents(wrapper);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(nextRange);
+                    savedSelection.current = nextRange.cloneRange();
+                    updateWordCount();
+                    scheduleSave();
+                    setFontMenuOpen(false);
+                    revealChrome();
+                  }}>
+                  <span className="writing-studio-font-option-name">{font.label}</span>
+                  <span className="writing-studio-font-option-sample" dir={font.label.startsWith("B ") ? "rtl" : "auto"}>{font.sample}</span>
+                </button>
+              ))}
+            </div>,
+            document.body
+          )}
           <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSize = Number(event.target.value) || 18;
             const editor = editorRef.current;
@@ -1371,7 +1379,6 @@ export default function WritingStudio() {
             selection.removeAllRanges();
             selection.addRange(nextRange);
             savedSelection.current = nextRange.cloneRange();
-            setFontSize(nextSize);
             updateWordCount();
             scheduleSave();
           }}>
