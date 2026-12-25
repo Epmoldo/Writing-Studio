@@ -347,6 +347,9 @@ export default function WritingStudio() {
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [itemMenu, setItemMenu] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
+  const [wordSuggestions, setWordSuggestions] = useState([]);
+  const [translationPanel, setTranslationPanel] = useState(null);
+  const [translationLoading, setTranslationLoading] = useState(false);
   const [modal, setModal] = useState(null);
   const [importError, setImportError] = useState("");
   const [syncStatus, setSyncStatus] = useState("checking");
@@ -1041,13 +1044,64 @@ export default function WritingStudio() {
   const openContextMenu = (event) => {
     event.preventDefault();
     rememberSelection();
-    const width = 230;
-    const height = 156;
+    const selection = editor?.state.selection;
+    const selectedText = selection && !selection.empty
+      ? editor.state.doc.textBetween(selection.from, selection.to, " ").trim()
+      : window.getSelection()?.toString().trim() || "";
+    const word = selectedText.split(/\\s+/)[0]?.replace(/^[^\\p{L}]+|[^\\p{L}'-]+$/gu, "") || "";
+    setWordSuggestions([]);
     setContextMenu({
-      x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
-      y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8))
+      x: Math.max(8, Math.min(event.clientX, window.innerWidth - 250)),
+      y: Math.max(8, Math.min(event.clientY, window.innerHeight - 260)),
+      word
     });
+    if (word) {
+      fetch("https://api.datamuse.com/words?sp=" + encodeURIComponent(word) + "&max=6")
+        .then((response) => response.ok ? response.json() : [])
+        .then((items) => setWordSuggestions(items.map((item) => item.word).filter((item) => item.toLowerCase() !== word.toLowerCase()).slice(0, 5)))
+        .catch(() => setWordSuggestions([]));
+    }
     revealChrome();
+  };
+
+  const translateWordToPersian = async (word) => {
+    if (!word) return;
+    setTranslationLoading(true);
+    setTranslationPanel({ word, translation: "Translating…" });
+    setContextMenu(null);
+    try {
+      const response = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(word) + "&langpair=en|fa");
+      if (!response.ok) throw new Error("Translation service unavailable");
+      const data = await response.json();
+      const translation = data?.responseData?.translatedText;
+      if (!translation) throw new Error("No translation was returned");
+      setTranslationPanel({ word, translation });
+    } catch {
+      setTranslationPanel({ word, translation: "Translation is unavailable right now. Please try again." });
+    } finally {
+      setTranslationLoading(false);
+    }
+  };
+
+  const addWordToDictionary = (word) => {
+    if (!word) return;
+    try {
+      const current = JSON.parse(localStorage.getItem("writing-studio-personal-dictionary") || "[]");
+      if (!current.some((item) => item.toLowerCase() === word.toLowerCase())) {
+        localStorage.setItem("writing-studio-personal-dictionary", JSON.stringify([...current, word]));
+      }
+    } catch { /* Personal dictionary remains session-only if storage is unavailable. */ }
+    setContextMenu(null);
+  };
+
+  const replaceSelectedWord = (word) => {
+    if (!editor || !contextMenu?.word) return;
+    const selection = editor.state.selection;
+    if (!selection.empty) {
+      editor.chain().focus().insertContentAt({ from: selection.from, to: selection.to }, word).run();
+      scheduleSave();
+    }
+    setContextMenu(null);
   };
 
   const beginTyping = () => {
@@ -1510,11 +1564,30 @@ export default function WritingStudio() {
 
       {contextMenu && (
         <div className="writing-studio-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu">
+          {contextMenu.word && <>
+            <div className="writing-studio-context-word">{contextMenu.word}</div>
+            <button type="button" role="menuitem" onClick={() => addWordToDictionary(contextMenu.word)}>Add to dictionary</button>
+            <button type="button" role="menuitem" onClick={() => { window.open("https://www.google.com/search?q=" + encodeURIComponent(contextMenu.word), "_blank", "noopener,noreferrer"); setContextMenu(null); }}>Search word in Google</button>
+            <button type="button" role="menuitem" onClick={() => translateWordToPersian(contextMenu.word)}>Translate to Persian</button>
+            {wordSuggestions.length > 0 && <div className="writing-studio-context-suggestions">
+              <span>Possible spellings</span>
+              {wordSuggestions.map((word) => <button key={word} type="button" role="menuitem" onClick={() => replaceSelectedWord(word)}>{word}</button>)}
+            </div>}
+            <div className="writing-studio-context-divider" />
+          </>}
           <button type="button" role="menuitem" onClick={() => { setContextMenu(null); imageInputRef.current?.click(); }}><ImagePlus size={16} /> Add image</button>
           <button type="button" role="menuitem" onClick={() => { setContextMenu(null); mediaInputRef.current?.click(); }}><Volume2 size={16} /> Add media or file</button>
           <button type="button" role="menuitem" onClick={() => { runCommand("insertHorizontalRule"); setContextMenu(null); }}><Minus size={16} /> Insert divider</button>
           <div className="writing-studio-context-divider" />
           <button type="button" role="menuitem" onClick={() => { setToolbarOpen((open) => !open); setContextMenu(null); }}><AlignLeft size={16} /> {toolbarOpen ? "Hide format toolbar" : "Show format toolbar"}</button>
+        </div>
+      )}
+      {translationPanel && (
+        <div className="writing-studio-translation-panel" role="status" aria-live="polite">
+          <button type="button" aria-label="Close translation" onClick={() => setTranslationPanel(null)}>×</button>
+          <small>English → Persian</small>
+          <strong>{translationPanel.word}</strong>
+          <span>{translationPanel.translation}</span>
         </div>
       )}
 
