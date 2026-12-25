@@ -710,7 +710,7 @@ export default function WritingStudio() {
       projectSyncId: project?.syncId,
       title: safeTitle(title),
       content,
-      fontFamily,
+      fontFamily: fontFamilyRef.current,
       fontSize,
       lineSpacing,
       pageWidth,
