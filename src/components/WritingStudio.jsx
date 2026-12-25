@@ -653,7 +653,7 @@ export default function WritingStudio() {
     // Toolbar clicks can leave a collapsed browser selection behind. Restore the
     // range captured before the toolbar took the pointer interaction.
     const savedRange = savedSelection.current;
-    editor.focus();
+    editorElement.focus();
     if (savedRange && editorElement.contains(savedRange.commonAncestorContainer)) {
       selection.removeAllRanges();
       selection.addRange(savedRange.cloneRange());
