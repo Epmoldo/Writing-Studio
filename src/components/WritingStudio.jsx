@@ -1190,10 +1190,7 @@ export default function WritingStudio() {
           <div className="writing-studio-writing-area">
             {activePage ? (
               <div className="writing-studio-page-scroll" key={activePage.id}>
-                <article className="writing-studio-page" style={{
-                  width: `min(${pageWidth}px, 100%)`,
-                  padding: "72px 72px 100px"
-                }}>
+                <article className="writing-studio-page" style={{ width: "100%", padding: "72px 72px 100px" }}>
                   <input
                     ref={titleRef}
                     className="writing-studio-title"
@@ -1257,6 +1254,8 @@ export default function WritingStudio() {
                     <MoreHorizontal size={15} /> Customize toolbar
                   </button>
                   {toolbarChooserOpen && (
+                    <>
+                    <div className="writing-studio-toolbar-empty">Choose the tools you want in your toolbar.</div>
                     <div className="writing-studio-toolbar-icon-grid" aria-label="Choose toolbar buttons">
                       {[
                         ["bold","Bold",Bold],["italic","Italic",Italic],["underline","Underline",Underline],["strikeThrough","Strikethrough",Strikethrough],
@@ -1276,6 +1275,7 @@ export default function WritingStudio() {
                         </button>
                       ))}
                     </div>
+                    </>
                   )}
                 </div>
                 <label className="writing-studio-switch-row">
@@ -1287,20 +1287,7 @@ export default function WritingStudio() {
                   }} />
                 </label>
               </div>
-              <div className="writing-studio-menu-group">
-                <div className="writing-studio-menu-label">Page width</div>
-                <label className="writing-studio-page-width-control">
-                  <span>Writing area width</span>
-                  <select aria-label="Page width" value={pageWidth} disabled={!activePage} onChange={(event) => {
-                    const nextWidth = Number(event.target.value) || 820;
-                    setPageWidth(nextWidth);
-                    pageWidthRef.current = nextWidth;
-                    scheduleSave();
-                  }}>
-                    {PAGE_WIDTH_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
-              </div>
+
               <div className="writing-studio-menu-group">
                 <div className="writing-studio-menu-label">Local sync folder</div>
                 <div className="writing-studio-sync-card">
@@ -1381,21 +1368,19 @@ export default function WritingStudio() {
           {formatToolbarItems.includes("alignRight") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyRight")} title="Align right"><AlignRight size={17} /></button>}
           {formatToolbarItems.includes("alignJustify") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("justifyFull")} title="Justify"><AlignJustify size={17} /></button>}
           {formatToolbarItems.includes("divider") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("insertHorizontalRule")} title="Divider"><Minus size={17} /></button>}
-          <span className="writing-studio-toolbar-divider" />
-          <select aria-label="Line and paragraph spacing" value={lineSpacing} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
-            const nextSpacing = Number(event.target.value) || 1.7;
-            setLineSpacing(nextSpacing);
-            lineSpacingRef.current = nextSpacing;
-            if (editor) {
-              editor.view.dom.style.lineHeight = String(nextSpacing);
-              editor.view.dom.style.setProperty("--writing-paragraph-gap", LINE_SPACING_OPTIONS.find((option) => option.value === nextSpacing)?.paragraphGap || "0.7em");
-            }
-            scheduleSave();
-          }}>
-            {LINE_SPACING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label} spacing</option>)}
-          </select>
-          <span className="writing-studio-toolbar-divider" />
-          <div className="writing-studio-font-picker">
+          {formatToolbarItems.includes("lineSpacing") && <label className="writing-studio-mm-control" title="Line height in millimetres">
+            <span>Line mm</span>
+            <input aria-label="Line spacing in millimetres" type="number" min="4" max="30" step="0.5" value={lineSpacing}
+              onMouseDown={(event) => { rememberSelection(); revealChrome(); }}
+              onChange={(event) => {
+                const nextSpacing = Math.min(30, Math.max(4, Number(event.target.value) || 7));
+                setLineSpacing(nextSpacing);
+                lineSpacingRef.current = nextSpacing;
+                if (editor) editor.view.dom.style.lineHeight = nextSpacing + "mm";
+                scheduleSave();
+              }} />
+          </label>}
+          {formatToolbarItems.includes("fontFamily") && <div className="writing-studio-font-picker">
             <button ref={fontPickerTriggerRef} type="button" className="writing-studio-font-picker-trigger" aria-label="Choose font" aria-expanded={fontMenuOpen}
               onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }}
               onClick={() => {
@@ -1430,14 +1415,15 @@ export default function WritingStudio() {
             </div>,
             document.body
           )}
-          <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
+          </div>}
+          {formatToolbarItems.includes("fontSize") && <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSize = Number(event.target.value) || 18;
             if (applyInlineFormat("fontSize", nextSize + "px")) setFontSize(nextSize);
           }}>
             {[14, 16, 18, 20, 22, 24, 28, 32, 36].map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("undo")} title="Undo"><Undo2 size={17} /></button>
-          <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("redo")} title="Redo"><Redo2 size={17} /></button>
+          </select>}
+          {formatToolbarItems.includes("undo") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("undo")} title="Undo"><Undo2 size={17} /></button>}
+          {formatToolbarItems.includes("redo") && <button type="button" onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }} onClick={() => runCommand("redo")} title="Redo"><Redo2 size={17} /></button>}
         </div>
       )}
 
