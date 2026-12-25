@@ -349,6 +349,7 @@ export default function WritingStudio() {
   const [itemMenu, setItemMenu] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
   const [wordSuggestions, setWordSuggestions] = useState([]);
+  const [wordLooksMisspelled, setWordLooksMisspelled] = useState(false);
   const [translationPanel, setTranslationPanel] = useState(null);
   const [translationLoading, setTranslationLoading] = useState(false);
   const [modal, setModal] = useState(null);
@@ -1051,6 +1052,7 @@ export default function WritingStudio() {
       : window.getSelection()?.toString().trim() || "";
     const word = selectedText.split(/\s+/)[0]?.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, "") || "";
     setWordSuggestions([]);
+    setWordLooksMisspelled(false);
     setContextMenu({
       x: Math.max(8, Math.min(event.clientX, window.innerWidth - 250)),
       y: Math.max(8, Math.min(event.clientY, window.innerHeight - 260)),
@@ -1061,7 +1063,11 @@ export default function WritingStudio() {
     if (word) {
       fetch("https://api.datamuse.com/words?sp=" + encodeURIComponent(word) + "&max=6")
         .then((response) => response.ok ? response.json() : [])
-        .then((items) => setWordSuggestions(items.map((item) => item.word).filter((item) => item.toLowerCase() !== word.toLowerCase()).slice(0, 5)))
+        .then((items) => {
+          const exactMatch = items.some((item) => item.word.toLowerCase() === word.toLowerCase());
+          setWordLooksMisspelled(!exactMatch && items.length > 0);
+          setWordSuggestions(items.map((item) => item.word).filter((item) => item.toLowerCase() !== word.toLowerCase()).slice(0, 5));
+        })
         .catch(() => setWordSuggestions([]));
     }
     revealChrome();
@@ -1571,7 +1577,7 @@ export default function WritingStudio() {
         <div className="writing-studio-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu">
           {contextMenu.word && <>
             <div className="writing-studio-context-word">{contextMenu.word}</div>
-            <button type="button" role="menuitem" onClick={() => addWordToDictionary(contextMenu.word)}>Add to dictionary</button>
+            {wordLooksMisspelled && <button type="button" role="menuitem" onClick={() => addWordToDictionary(contextMenu.word)}>Add to dictionary</button>}
             <button type="button" role="menuitem" onClick={() => { window.open("https://www.google.com/search?q=" + encodeURIComponent(contextMenu.word), "_blank", "noopener,noreferrer"); setContextMenu(null); }}>Search word in Google</button>
             <button type="button" role="menuitem" onClick={() => translateWordToPersian(contextMenu.word)}>Translate to Persian</button>
             {wordSuggestions.length > 0 && <div className="writing-studio-context-suggestions">
