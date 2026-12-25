@@ -373,7 +373,7 @@ export default function WritingStudio() {
   const editor = useEditor({
     extensions: writingStudioExtensions,
     content: "",
-    editorProps: { attributes: { class: "writing-studio-editor", dir: "auto", role: "textbox", "aria-label": "Write your page", "aria-multiline": "true" } }
+    editorProps: { attributes: { class: "writing-studio-editor", dir: "auto", lang: "en", spellcheck: "true", role: "textbox", "aria-label": "Write your page", "aria-multiline": "true" } }
   });
 
   useEffect(() => {
@@ -1263,7 +1263,7 @@ export default function WritingStudio() {
                         ["heading1","Heading 1",Heading1],["heading2","Heading 2",Heading2],["heading3","Heading 3",Heading3],["quote","Quote",Quote],
                         ["bulletList","Bulleted list",List],["numberedList","Numbered list",ListOrdered],["taskList","Task list",ListTodo],
                         ["indent","Indent",IndentIncrease],["outdent","Outdent",IndentDecrease],["highlight","Highlight",Highlighter],
-                        ["textColor","Text color",Type],["clearFormatting","Clear formatting",Eraser],["link","Link",Link2]
+                        ["textColor","Text color",Type],["clearFormatting","Clear formatting",Eraser],["link","Link",Link2],["alignLeft","Align left",AlignLeft],["alignCenter","Align center",AlignCenter],["alignRight","Align right",AlignRight],["alignJustify","Justify",AlignJustify],["divider","Divider",Minus],["lineSpacing","Line spacing",MoreHorizontal],["fontFamily","Font family",Type],["fontSize","Font size",Type],["undo","Undo",Undo2],["redo","Redo",Redo2]
                       ].map(([key,label,Icon]) => (
                         <button key={key} type="button" className={"writing-studio-toolbar-icon-option" + (formatToolbarItems.includes(key) ? " is-selected" : "")}
                           aria-label={label} aria-pressed={formatToolbarItems.includes(key)} title={label}
