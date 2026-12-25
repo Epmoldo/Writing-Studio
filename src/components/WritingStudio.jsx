@@ -8,6 +8,11 @@ import {
 } from "lucide-react";
 import { writingDb, ensureWritingStarter } from "../logic/writingDb.js";
 import { notifySyncChange } from "../logic/syncChangeNotifier.js";
+import {
+  chooseLocalBackupDirectory, getLocalBackupDirectory, getLocalBackupStatusSnapshot,
+  requestLocalBackupPermission, writeLocalBackup, startLocalBackupSync,
+  LOCAL_BACKUP_STATUS_EVENT
+} from "../logic/localSyncBackup.js";
 import "./WritingStudio.css";
 
 const stamp = () => Date.now();
@@ -324,6 +329,10 @@ export default function WritingStudio() {
   const [contextMenu, setContextMenu] = useState(null);
   const [modal, setModal] = useState(null);
   const [importError, setImportError] = useState("");
+  const [syncStatus, setSyncStatus] = useState("checking");
+  const [syncDirectoryName, setSyncDirectoryName] = useState("");
+  const [syncLastUpdated, setSyncLastUpdated] = useState(null);
+  const [syncError, setSyncError] = useState("");
   const editorRef = useRef(null);
   const titleRef = useRef(null);
   const imageInputRef = useRef(null);
@@ -379,7 +388,68 @@ export default function WritingStudio() {
     if (initial) workspaceRestored.current = true;
   }, [activePageId, activeProjectId]);
 
-  useEffect(() => { refresh(undefined, undefined, true); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    let stop = null;
+    startLocalBackupSync(async () => {
+      await refresh(undefined, undefined, true);
+    }).then((cleanup) => {
+      if (cancelled) cleanup();
+      else stop = cleanup;
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const applyStatus = (detail = {}) => {
+      if (!active) return;
+      setSyncStatus(detail.status || "failed");
+      if (detail.directoryName !== undefined) setSyncDirectoryName(detail.directoryName || "");
+      if (detail.updatedAt) setSyncLastUpdated(new Date(detail.updatedAt));
+      if (detail.status === "updating") setSyncError("");
+      if (detail.error) setSyncError(detail.error);
+    };
+    const handleStatus = (event) => applyStatus(event.detail);
+    window.addEventListener(LOCAL_BACKUP_STATUS_EVENT, handleStatus);
+    getLocalBackupStatusSnapshot().then((snapshot) => {
+      if (active) {
+        applyStatus(snapshot);
+        if (snapshot.lastModified) setSyncLastUpdated(new Date(snapshot.lastModified));
+      }
+    }).catch((error) => applyStatus({ status: "failed", error: error?.message }));
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_BACKUP_STATUS_EVENT, handleStatus);
+    };
+  }, []);
+
+  const chooseSyncFolder = async () => {
+    try {
+      setSyncError("");
+      await chooseLocalBackupDirectory();
+    } catch (error) {
+      if (error?.name !== "AbortError") setSyncError(error?.message || "Could not select the folder.");
+    }
+  };
+
+  const reconnectSyncFolder = async () => {
+    try {
+      setSyncError("");
+      const handle = await getLocalBackupDirectory();
+      if (!handle || !(await requestLocalBackupPermission(handle))) {
+        setSyncStatus("permission-required");
+        return;
+      }
+      await writeLocalBackup(handle);
+    } catch (error) {
+      setSyncError(error?.message || "Could not access the sync folder.");
+      setSyncStatus("failed");
+    }
+  };
 
   useEffect(() => {
     if (!workspaceRestored.current) return;
@@ -1161,7 +1231,37 @@ export default function WritingStudio() {
               </div>
               <div className="writing-studio-menu-group">
                 <div className="writing-studio-menu-label">Local sync folder</div>
-                <p className="writing-studio-menu-note">Folder selection will be added here.</p>
+                <div className="writing-studio-sync-card">
+                  <div className="writing-studio-sync-folder">
+                    <FolderOpen size={17} />
+                    <span>{syncDirectoryName || "No folder selected"}</span>
+                  </div>
+                  <p className={"writing-studio-sync-status is-" + syncStatus}>
+                    {syncStatus === "checking" ? "Checking backup…" :
+                      syncStatus === "updating" ? "Updating ZIP archive…" :
+                      syncStatus === "saved" ? "Backup up to date" :
+                      syncStatus === "no-backup-yet" ? "Folder selected — preparing first backup" :
+                      syncStatus === "permission-required" ? "Folder access needs permission" :
+                      syncStatus === "browser-unsupported" ? "Folder sync requires Chrome or another Chromium browser" :
+                      syncStatus === "failed" ? "Backup could not be updated" :
+                      "Automatic backup is not set up"}
+                  </p>
+                  {syncLastUpdated && <small className="writing-studio-sync-time">Last updated: {syncLastUpdated.toLocaleString()}</small>}
+                  {syncError && <p className="writing-studio-sync-error" role="alert">{syncError}</p>}
+                  <div className="writing-studio-sync-actions">
+                    {syncStatus === "permission-required" ? (
+                      <button type="button" className="writing-studio-secondary-button" onClick={reconnectSyncFolder}>Allow folder access</button>
+                    ) : (
+                      <button type="button" className="writing-studio-secondary-button" onClick={chooseSyncFolder} disabled={syncStatus === "browser-unsupported"}>
+                        {syncDirectoryName ? "Change folder" : "Choose folder"}
+                      </button>
+                    )}
+                    {syncDirectoryName && syncStatus !== "permission-required" && (
+                      <button type="button" className="writing-studio-secondary-button" onClick={reconnectSyncFolder}>Sync now</button>
+                    )}
+                  </div>
+                  <small className="writing-studio-sync-hint">A ZIP archive containing your projects, Word pages, and embedded media is updated automatically as you write.</small>
+                </div>
               </div>
             </div>
           </aside>
