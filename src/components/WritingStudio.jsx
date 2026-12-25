@@ -751,9 +751,9 @@ export default function WritingStudio() {
       title: safeTitle(title),
       content,
       fontFamily: fontFamilyRef.current,
-      fontSize,
-      lineSpacing,
-      pageWidth,
+      fontSize: fontSizeRef.current,
+      lineSpacing: lineSpacingRef.current,
+      pageWidth: pageWidthRef.current,
       createdAt: now,
       updatedAt: now
     });
