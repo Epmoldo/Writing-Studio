@@ -1000,6 +1000,18 @@ export default function WritingStudio() {
     hideChromeWhileTyping();
   };
 
+  useEffect(() => {
+    if (!editor) return undefined;
+    const handleEditorUpdate = () => {
+      updateWordCount();
+      scheduleSave();
+      hideChromeWhileTyping();
+    };
+    editor.on("update", handleEditorUpdate);
+    return () => editor.off("update", handleEditorUpdate);
+  }, [editor, updateWordCount, scheduleSave, hideChromeWhileTyping]);
+
+
   const visiblePageTitle = activePage?.title || "Untitled page";
   const wordsLabel = wordCount === 1 ? "word" : "words";
 
