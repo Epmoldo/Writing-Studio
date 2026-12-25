@@ -17,13 +17,15 @@ import "./WritingStudio.css";
 
 const stamp = () => Date.now();
 const FONT_OPTIONS = [
-  { label: "Classic Serif", value: '"Lexio Serif", serif' },
-  { label: "Times Style", value: '"Lexio Times", serif' },
-  { label: "Modern", value: '"Lexio Modern", sans-serif' },
-  { label: "Cosy Book", value: '"Lexio Cosy", serif' },
-  { label: "Print Handwriting", value: '"Lexio Print", cursive' },
-  { label: "Cursive Handwriting", value: '"Lexio Cursive", cursive' },
-  { label: "Script Handwriting", value: '"Lexio Script", cursive' }
+  { label: "Classic Serif", value: '"Lora", Georgia, serif', sample: "A quiet evening by the window." },
+  { label: "Times Style", value: '"Crimson Text", "Times New Roman", serif', sample: "A quiet evening by the window." },
+  { label: "Modern", value: '"Roboto", Arial, sans-serif', sample: "A quiet evening by the window." },
+  { label: "Cosy Book", value: '"Libre Baskerville", Georgia, serif', sample: "A quiet evening by the window." },
+  { label: "Print Handwriting", value: '"Patrick Hand", cursive', sample: "A quiet evening by the window." },
+  { label: "Cursive Handwriting", value: '"Dancing Script", cursive', sample: "A quiet evening by the window." },
+  { label: "Script Handwriting", value: '"Caveat", cursive', sample: "A quiet evening by the window." },
+  { label: "B Mitra", value: '"B Mitra", serif', sample: "یک عصر آرام کنار پنجره" },
+  { label: "B Nazanin", value: '"B Nazanin", serif', sample: "یک عصر آرام کنار پنجره" }
 ];
 const DEFAULT_FONT = FONT_OPTIONS[0].value;
 const LINE_SPACING_OPTIONS = [
@@ -93,6 +95,8 @@ function updateWritingPreference(key, value) {
 
 function normalizeFontFamily(value) {
   const family = String(value || "").trim().toLowerCase();
+  if (family.includes("b mitra")) return FONT_OPTIONS[7].value;
+  if (family.includes("b nazanin")) return FONT_OPTIONS[8].value;
   if (!family || family === "serif" || family.includes("lexio serif") || family.includes("lora")) return FONT_OPTIONS[0].value;
   if (family.includes("times new roman") || family.includes("lexio times") || family.includes("crimson")) return FONT_OPTIONS[1].value;
   if (family.includes("system-ui") || family.includes("arial") || family.includes("verdana") || family.includes("helvetica") || family.includes("sans-serif") || family.includes("lexio modern") || family.includes("roboto")) return FONT_OPTIONS[2].value;
@@ -320,6 +324,7 @@ export default function WritingStudio() {
   const [saveState, setSaveState] = useState("Saved");
   const [fontFamily, setFontFamily] = useState(DEFAULT_FONT);
   const [fontSize, setFontSize] = useState(18);
+  const [fontMenuOpen, setFontMenuOpen] = useState(false);
   const [lineSpacing, setLineSpacing] = useState(1.7);
   const [pageWidth, setPageWidth] = useState(820);
   const [wordCount, setWordCount] = useState(0);
@@ -1299,15 +1304,49 @@ export default function WritingStudio() {
             {LINE_SPACING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label} spacing</option>)}
           </select>
           <span className="writing-studio-toolbar-divider" />
-          <select aria-label="Font family" value={fontFamily} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
-            const nextFont = event.target.value;
-            setFontFamily(nextFont);
-            fontFamilyRef.current = nextFont;
-            if (editorRef.current) editorRef.current.style.fontFamily = nextFont + ", Vazirmatn, serif";
-            scheduleSave();
-          }}>
-            {FONT_OPTIONS.map((font) => <option key={font.label} value={font.value}>{font.label}</option>)}
-          </select>
+          <div className="writing-studio-font-picker">
+            <button type="button" className="writing-studio-font-picker-trigger" aria-label="Choose font" aria-expanded={fontMenuOpen}
+              onMouseDown={(event) => { rememberSelection(); event.preventDefault(); revealChrome(); }}
+              onClick={() => setFontMenuOpen((open) => !open)}>
+              <span style={{ fontFamily: fontFamily + ", Vazirmatn, serif" }}>{FONT_OPTIONS.find((font) => font.value === fontFamily)?.label || "Font"}</span>
+              <span className="writing-studio-font-picker-chevron">▾</span>
+            </button>
+            {fontMenuOpen && (
+              <div className="writing-studio-font-picker-menu" role="menu" aria-label="Available fonts">
+                {FONT_OPTIONS.map((font) => (
+                  <button type="button" role="menuitem" key={font.label}
+                    className={"writing-studio-font-picker-option" + (font.value === fontFamily ? " is-active" : "")}
+                    style={{ fontFamily: font.value + ", Vazirmatn, serif" }}
+                    onMouseDown={(event) => { rememberSelection(); event.preventDefault(); }}
+                    onClick={() => {
+                      if (!editorRef.current || !restoreSelection()) {
+                        setFontMenuOpen(false);
+                        return;
+                      }
+                      const selection = window.getSelection();
+                      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+                      if (!range || range.collapsed || !editorRef.current.contains(range.commonAncestorContainer)) {
+                        setSaveState("Select text first");
+                        setFontMenuOpen(false);
+                        return;
+                      }
+                      document.execCommand("styleWithCSS", false, true);
+                      document.execCommand("fontName", false, font.value.split(",")[0].replace(/^["']|["']$/g, ""));
+                      document.execCommand("styleWithCSS", false, false);
+                      setFontFamily(font.value);
+                      rememberSelection();
+                      updateWordCount();
+                      scheduleSave();
+                      revealChrome();
+                      setFontMenuOpen(false);
+                    }}>
+                    <span className="writing-studio-font-option-name">{font.label}</span>
+                    <span className="writing-studio-font-option-sample" dir={font.label.startsWith("B ") ? "rtl" : "auto"}>{font.sample}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <select aria-label="Font size" value={fontSize} onMouseDown={(event) => { rememberSelection(); revealChrome(); }} onChange={(event) => {
             const nextSize = Number(event.target.value) || 18;
             setFontSize(nextSize);
