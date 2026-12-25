@@ -337,7 +337,7 @@ export default function WritingStudio() {
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
   const fontPickerTriggerRef = useRef(null);
   const [fontMenuPosition, setFontMenuPosition] = useState(null);
-  const [lineSpacing, setLineSpacing] = useState(1.7);
+  const [lineSpacing, setLineSpacing] = useState(7);
   const [pageWidth, setPageWidth] = useState(820);
   const [wordCount, setWordCount] = useState(0);
   const [characterCount, setCharacterCount] = useState(0);
@@ -365,7 +365,7 @@ export default function WritingStudio() {
   const rootRef = useRef(null);
   const fontFamilyRef = useRef(DEFAULT_FONT);
   const fontSizeRef = useRef(18);
-  const lineSpacingRef = useRef(1.7);
+  const lineSpacingRef = useRef(7);
   const pageWidthRef = useRef(820);
   const savedEditorSelection = useRef(null);
   const [fullScreen, setFullScreenState] = useState(false);
@@ -512,7 +512,8 @@ export default function WritingStudio() {
     editor.commands.setContent(activePage.content || "", false);
     const nextFont = normalizeFontFamily(activePage.fontFamily || DEFAULT_FONT);
     const nextSize = Number(activePage.fontSize) || 18;
-    const nextSpacing = Number(activePage.lineSpacing) || 1.7;
+    const storedSpacing = Number(activePage.lineSpacing);
+    const nextSpacing = storedSpacing >= 4 && storedSpacing <= 30 ? storedSpacing : 7;
     const nextWidth = Number(activePage.pageWidth) || 820;
     setFontFamily(nextFont);
     setFontSize(nextSize);
@@ -524,7 +525,7 @@ export default function WritingStudio() {
     pageWidthRef.current = nextWidth;
     editor.view.dom.style.fontFamily = nextFont + ", Vazirmatn, serif";
     editor.view.dom.style.fontSize = nextSize + "px";
-    editor.view.dom.style.lineHeight = String(nextSpacing);
+    editor.view.dom.style.lineHeight = nextSpacing + "mm";
     setWordCount(getWordCount(editor.getText()));
     setCharacterCount(editor.getText().length);
     setSaveState("Saved");
@@ -1395,7 +1396,6 @@ export default function WritingStudio() {
               <span style={{ fontFamily: fontFamily + ", Vazirmatn, serif" }}>{FONT_OPTIONS.find((font) => font.value === fontFamily)?.label || "Font"}</span>
               <span className="writing-studio-font-picker-chevron">▾</span>
             </button>
-          </div>
           {fontMenuOpen && fontMenuPosition && createPortal(
             <div className="writing-studio-font-picker-menu writing-studio-font-picker-menu-portal" role="menu" aria-label="Available fonts"
               style={{ left: fontMenuPosition.left, bottom: fontMenuPosition.bottom, backgroundColor: dark ? "#1c1d21" : "#fbfbfc", color: dark ? "#f1f2f4" : "#202124", borderColor: dark ? "#454750" : "#e8e9ec", "--ws-hover": dark ? "#30323a" : "#f0f1f4" }}>
