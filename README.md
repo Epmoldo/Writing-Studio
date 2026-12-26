@@ -29,13 +29,13 @@ npm run dist:linux
 The packaged application will be created in the `release/` directory. The AppImage is portable and can be moved elsewhere; make it executable if your file manager does not do so automatically:
 
 ```bash
-chmod +x release/Writing-Studio-0.1.0-x86_64.AppImage
+chmod +x release/*.AppImage
 ```
 
 Run it with:
 
 ```bash
-./release/Writing-Studio-0.1.0-x86_64.AppImage
+./release/*.AppImage
 ```
 
 The Linux AppImage build is intended to be run on Linux. On some distributions, launching AppImages requires FUSE 2 compatibility libraries.
