@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dist:linux": "npm run build && electron-builder --linux AppImage",
+    "dist:linux:dir": "npm run build && electron-builder --linux dir"
   },
   "dependencies": {
     "dexie": "^4.0.8",
@@ -36,6 +38,30 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.writingstudio.app",
+    "productName": "Writing Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "artifactName": "Writing-Studio-${version}-${arch}.${ext}"
+    }
   }
 }
